@@ -179,7 +179,7 @@ function mountIdentitySwitcher(): void {
 
 // ── Dev-only per-permit permit-role control ─────────────────────────────────
 // The identity switcher sets the USER ROLE; this sets the PER-PERMIT permit-role
-// (Responsible analyst / Supporting analyst / Second Signer / Not assigned) — the
+// (Responsible analyst / Supporting analyst / Not assigned) — the
 // second axis of the two-layer actor model. It rides in the same dev panel, only
 // on the permit page and only for reviewer identities. CONSTRAINED: it offers just
 // the permit-roles the active identity is eligible for on this permit's type

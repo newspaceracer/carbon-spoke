@@ -44,7 +44,7 @@ Not mapped to any preference (no Profile / always sent):
 ---
 
 ## EM-A — Second-signer signature request (internal signer) (RETIRED)
-> **Retired.** 2026-12-28: there is no DocuSign integration and no second signer. The Responsible analyst approves the permit, downloads the letter, has it signed outside the system, and uploads the signed copy; that upload makes the permit Active. This email is not sent.
+> **Retired.** 2026-12-28: there is no DocuSign integration and no second signer. The Responsible analyst approves the permit, downloads the letter, gets it signed by the letter's signer outside the system (through DocuSign, run by hand), and uploads the signed copy; that upload makes the permit Active. This email is not sent.
 
 - **Trigger:** permit enters Out for signature; second signer is a system user.
 - **Recipients:** the configured Second Signer.
@@ -75,7 +75,7 @@ nrd.research@parks.ca.gov
 ---
 
 ## EM-B — Second-signer signature request (external signer, no account) (RETIRED)
-> **Retired.** 2026-12-28: there is no DocuSign integration and no second signer. The Responsible analyst approves the permit, downloads the letter, has it signed outside the system, and uploads the signed copy; that upload makes the permit Active. This email is not sent.
+> **Retired.** 2026-12-28: there is no DocuSign integration and no second signer. The Responsible analyst approves the permit, downloads the letter, gets it signed by the letter's signer outside the system (through DocuSign, run by hand), and uploads the signed copy; that upload makes the permit Active. This email is not sent.
 
 - **Trigger:** permit enters Out for signature; second signer is an external email.
 - **Recipients:** the district's configured external default signer.

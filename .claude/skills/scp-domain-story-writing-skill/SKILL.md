@@ -138,7 +138,7 @@ Use these exact short labels — do not paraphrase or invent variations.
 - **Waiting for review** — submitted; the RA has **not** clicked "Start review" yet
 - **Under review** — RA started review; internal-review (IR) editing is unlocked
 - **Returned to submitter** — returned by a reviewer; researcher can edit and resubmit (0–n round trips)
-- **Out for signature** — RA approved the permit; awaiting upload of the signed letter (no in-system signing, no DocuSign)
+- **Out for signature** — RA approved the permit; awaiting upload of the signed letter (signed outside the system; no DocuSign integration)
 - **Waiting for annual report** — renewal pre-activation **hold**: a prior version's annual report is missing; RA-overridable
 - **Active** — permit issued and in effect
 - **Expired** — permit term ended

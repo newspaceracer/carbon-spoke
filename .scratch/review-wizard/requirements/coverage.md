@@ -1,6 +1,6 @@
 # Coverage — review-wizard
 
-Checked: 2026-12-27
+Checked: 2026-12-28
 Screens: 8 · Requirements: 72 (highest number ever used: R72) · Open questions cited: 3
 
 ## How this was verified
@@ -140,7 +140,7 @@ Screens, states, actions and rules together: 118 covered, 2 excluded, 0 unmapped
 | RUL-24 | "Specific parks" with nothing checked is saved as all parks | R53 (Step ② Finalize the letter) |  |
 | RUL-25 | On the letter, an all-parks contact is listed once per district; a park-specific contact is listed under each park it … | R58 (Step ② Finalize the letter) |  |
 | RUL-26 | Finalize letter and approval are blocked while a district with authorized parks has no contact; a warning names the … | R59 (Step ② Finalize the letter) |  |
-| RUL-27 | The signer is picked from the list of authorized signers; the administrator's default is preselected | R60 (Step ② Finalize the letter) |  |
+| RUL-27 | The signer follows the permit type: multi-district = an HQ signer (administrator's default preselected); … | R60 (Step ② Finalize the letter) |  |
 | RUL-28 | Only the three body paragraphs of the letter can be reworded. Dates, parks, conditions, contacts and specimens come … | R61 (Step ② Finalize the letter) |  |
 | RUL-29 | Pasted paragraph text keeps bold, italics and line breaks only | R63 (Step ② Finalize the letter) |  |
 | RUL-30 | An unedited paragraph keeps following the live values; an edit emptied or equal to the default counts as unedited | R63 (Step ② Finalize the letter) |  |

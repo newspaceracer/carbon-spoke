@@ -414,7 +414,7 @@ in `stories-final-letter-district-contacts.md`)
 **Out of scope:** District contacts (`stories-final-letter-district-contacts.md`).
 Section headers and banners (`stories-finalize-letter-step-chrome.md`). The admin
 setting that seeds the report due date (`stories-templates-and-defaults.md`
-Story 9). Who appears in the signer list (admin-managed).
+Story 9). Who appears in the HQ signer list and who a district's signer is (set on Templates & defaults and District management).
 
 **Prototype:**
 - [Review wizard — Finalize the letter](https://newspaceracer.github.io/carbon-spoke/final-letter/) — view as HQ Technical Reviewer, click **Finalize review**
@@ -450,9 +450,16 @@ Story 9). Who appears in the signer list (admin-managed).
   action per row. Empty state: "No parks authorized yet — add one above." Hint:
   "Same parks as Study areas. Changes update the letter's contact list and permit
   type." Dropping or adding a district uses the Story 2 confirmation.
-- **Signature**: a contact tile for the selected signer, defaulting to the
-  admin-configured default signer. **Change signer** opens a modal with a
-  searchable list ("Search signers by name…") and **Save**.
+- **Signature**: a contact tile for the signer, the person who signs the final
+  letter. Their name and job title print on it.
+  - **Multi-district** permit: an HQ signer, defaulting to the admin-configured
+    default. **Change signer** lists the HQ signers.
+  - **Single-district** permit: the district's signer, defaulting to the district
+    lead unless the district set another member or an external person. **Change
+    signer** lists that district's members.
+  - When the permit type changes, the signer changes to the new type's default.
+  - **Change signer** opens a modal with a searchable list ("Search signers by
+    name…") and **Save**.
 - The letter's three body paragraphs can be edited directly in the preview. Hint:
   "Select a body paragraph to edit its wording. Dates, parks, and conditions fill
   in automatically."

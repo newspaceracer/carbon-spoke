@@ -170,7 +170,7 @@ Shared files read (not watched):
 | RUL-24 | "Specific parks" with nothing checked is saved as all parks | fl:1577-1586 | shown |
 | RUL-25 | On the letter, an all-parks contact is listed once per district; a park-specific contact is listed under each park it covers | fl:2082-2115 | decided (contacts S1) |
 | RUL-26 | Finalize letter and approval are blocked while a district with authorized parks has no contact; a warning names the district and the page moves to its contacts | fl:2347-2361 | decided (contacts S2) |
-| RUL-27 | The signer is picked from the list of authorized signers; the administrator's default is preselected | fl:232-244 | decided (S5) |
+| RUL-27 | The signer follows the permit type: multi-district = an HQ signer (administrator's default preselected); single-district = the district's signer (district lead by default, or the member or external person the district set), changeable to another district member | user, 2026-12-28; data/letter-signers.ts; fl: validSigners | decided |
 | RUL-28 | Only the three body paragraphs of the letter can be reworded. Dates, parks, conditions, contacts and specimens come from fields | fl:1056-1061 | decided (S5) |
 | RUL-29 | Pasted paragraph text keeps bold, italics and line breaks only | fl:1967-1988 | decided (S5) |
 | RUL-30 | An unedited paragraph keeps following the live values; an edit emptied or equal to the default counts as unedited | fl:1956-1965, fl:2021-2022 | decided (S5) |

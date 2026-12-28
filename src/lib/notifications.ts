@@ -12,10 +12,10 @@
 
 /** Which Profile preference governs an email, or null when it has no toggle
  *  (regulated/always-sent, or the external signer who has no account). */
-export type NotifPref = 'assignment' | 'signature' | 'status' | 'decisions' | null;
+export type NotifPref = 'assignment' | 'status' | 'decisions' | null;
 
 export interface EmailTemplate {
-  id: string;          // 'EM-A' … 'EM-L'
+  id: string;          // 'EM-C' … 'EM-L'
   name: string;        // short admin-facing label
   subject: string;
   body: string;
@@ -32,48 +32,8 @@ nrd.research@parks.ca.gov`;
 
 // The canonical defaults (docs/email-copy-notifications.md).
 export const defaultTemplates: EmailTemplate[] = [
-  {
-    id: 'EM-A', name: 'Second-signer request (internal)', pref: 'signature', regulated: false,
-    recipients: 'The configured second signer (system user)',
-    placeholders: ['Permit #', 'Project title', 'District(s)', 'Responsible analyst name'],
-    subject: 'Signature requested — research permit [Permit #]',
-    body: `[First name],
-
-A research permit is ready for your signature as the second signer.
-
-Permit:            [Permit #] — [Project title]
-District(s):       [District(s)]
-Responsible analyst: [Responsible analyst name] (first signature complete)
-
-Review and sign in DocuSign. The permit becomes active once your
-signature is recorded.
-
-[Review and sign]
-
-${SIG}`,
-  },
-  {
-    id: 'EM-B', name: 'Second-signer request (external)', pref: null, regulated: false,
-    recipients: "The district's external default signer (email only, no account)",
-    placeholders: ['Permit #', 'Project title', 'District(s)'],
-    subject: 'Signature requested — California State Parks research permit [Permit #]',
-    body: `Hello,
-
-California State Parks has requested your signature on a research permit
-as the designated second signer.
-
-Permit:      [Permit #] — [Project title]
-District(s): [District(s)]
-
-Use the link below to review and sign in DocuSign. You do not need an
-account. The permit takes effect once your signature is recorded.
-
-[Review and sign]
-
-If you were not expecting this request, contact nrd.research@parks.ca.gov.
-
-${SIG}`,
-  },
+  // EM-A and EM-B (second-signer signature requests) are retired: nobody signs in
+  // the system. The lead downloads the letter, gets it signed outside the system (DocuSign), and uploads the signed copy.
   {
     id: 'EM-C', name: 'Permit issued / active', pref: 'decisions', regulated: true,
     recipients: 'Researcher (submitter), Principal Investigator, PICOF',
@@ -282,8 +242,8 @@ export function resetTemplate(id: string): void {
 
 // ── Preferences (Story 17) ──────────────────────────────────────────────────
 const PREFS_KEY = 'notif-prefs';
-export interface NotifPrefs { assignment: boolean; signature: boolean; status: boolean; }
-const DEFAULT_PREFS: NotifPrefs = { assignment: true, signature: true, status: true };
+export interface NotifPrefs { assignment: boolean; status: boolean; }
+const DEFAULT_PREFS: NotifPrefs = { assignment: true, status: true };
 
 export function loadPrefs(): NotifPrefs {
   try { const r = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}'); return { ...DEFAULT_PREFS, ...(r && typeof r === 'object' ? r : {}) }; }

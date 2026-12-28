@@ -216,13 +216,6 @@ const notificationPrefs = notificationSeeds.map((s) => ({
               </div>
               <div class="prefs__row">
                 <div class="prefs__info">
-                  <p class="prefs__label t-heading-compact-01">Signature requests</p>
-                  <p class="prefs__desc t-body-01">When a permit is ready for your signature as the second signer.</p>
-                </div>
-                <cds-toggle id="pref-signature" class="prefs__toggle" label-text="Email me: signature requests" hide-label></cds-toggle>
-              </div>
-              <div class="prefs__row">
-                <div class="prefs__info">
                   <p class="prefs__label t-heading-compact-01">Status changes</p>
                   <p class="prefs__desc t-body-01">When a permit you review changes status.</p>
                 </div>
@@ -760,8 +753,8 @@ const notificationPrefs = notificationSeeds.map((s) => ({
 </script>
 
 <!-- Staff notification preferences (Story 17) — isolated in its own module so it
-     runs independently of the main profile script. The three opt-out toggles map
-     to specific emails (assignment → EM-F/G, signature → EM-A, status → EM-I);
+     runs independently of the main profile script. The two opt-out toggles map
+     to specific emails (assignment → EM-F/G, status → EM-I);
      regulated decisions (EM-C/D/E/H) have no toggle and are always sent. -->
 <script>
   const box = document.getElementById('staff-notif-prefs');
@@ -775,7 +768,7 @@ const notificationPrefs = notificationSeeds.map((s) => ({
       localStorage.setItem(PREFS_KEY, JSON.stringify({ ...loadPrefs(), ...patch }));
     customElements.whenDefined('cds-toggle').then(() => {
       const prefs = loadPrefs();
-      (['pref-assignment', 'pref-signature', 'pref-status'] as const).forEach((id) => {
+      (['pref-assignment', 'pref-status'] as const).forEach((id) => {
         const key = id.replace('pref-', '');
         const t = document.getElementById(id) as any;
         if (!t) return;

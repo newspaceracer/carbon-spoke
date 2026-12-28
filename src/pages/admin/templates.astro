@@ -36,10 +36,8 @@ import {
   notificationSeeds,
 } from '../../data/site-settings';
 import { MAX_FILE_SIZE } from '../../lib/file-upload';
+import { signerOptions, defaultSignerId } from '../../data/letter-signers';
 
-// Eligible second signers for multi-district permits (Story 7): any HQ system
-// admin or HQ technical reviewer.
-const hqSigners = directory.filter((u) => u.accountRole === 'admin' || u.accountRole === 'hq-technical');
 
 export const prototype = {
   title: 'Templates & defaults',
@@ -238,16 +236,17 @@ export const prototype = {
           </PermitSection>
         </div>
 
-        <!-- ── Default second signer (Story 7, multi-district) ──────────────── -->
+        <!-- ── Default letter signer (multi-district). Nobody signs in the system:
+             the lead gets the letter signed outside it (DocuSign) and uploads the signed copy. ─────────── -->
         <div class="settings-block">
-          <PermitSection title="Default second signer">
+          <PermitSection title="Default letter signer">
             <p class="section-hint t-body-01">
-              The second signature on every <strong>multi-district</strong> permit. The
-              Responsible analyst signs first; this person co-signs to activate. Eligible:
-              any HQ system admin or HQ technical reviewer.
+              Signs the final letter on <strong>multi-district</strong> permits. Their name and
+              classification print on the letter. The Responsible analyst can change the
+              signer on a permit.
             </p>
-            <cds-dropdown id="second-signer" title-text="Second signer (multi-district)" label="Select a signer" value="">
-              {hqSigners.map((u) => (<cds-dropdown-item value={u.id}>{u.name} — {u.affiliation}</cds-dropdown-item>))}
+            <cds-dropdown id="letter-signer" title-text="Letter signer (multi-district)" label="Select a signer" value={defaultSignerId}>
+              {signerOptions.map((u) => (<cds-dropdown-item value={u.id}>{u.name} — {u.classification}</cds-dropdown-item>))}
             </cds-dropdown>
           </PermitSection>
         </div>
@@ -392,6 +391,7 @@ export const prototype = {
   import '../../components/sc-rich-text.ts';
   import { readIdentity } from '../../lib/maintenance';
   import { showToast } from '../../lib/toast';
+  import { DEFAULT_LETTER_SIGNER_KEY } from '../../data/letter-signers';
   import { wireUpload } from '../../lib/file-upload';
   import {
     readRegulatedDocs,
@@ -782,16 +782,16 @@ export const prototype = {
     });
   }
 
-  // ── Default second signer (Story 7, multi-district) ─────────────────────────
+  // ── Default letter signer (multi-district) ──────────────────────────────────
+  // The review wizard pre-selects this person on a new multi-district letter.
   {
-    const ss = document.getElementById('second-signer') as any;
-    const KEY = 'default-second-signer-multi';
+    const ss = document.getElementById('letter-signer') as any;
     if (ss) {
-      const stored = localStorage.getItem(KEY);
+      const stored = localStorage.getItem(DEFAULT_LETTER_SIGNER_KEY);
       if (stored) ss.value = stored;
       ss.addEventListener('cds-dropdown-selected', () => {
-        localStorage.setItem(KEY, ss.value || '');
-        showToast('Second signer saved', 'New multi-district permits route their second signature here.');
+        localStorage.setItem(DEFAULT_LETTER_SIGNER_KEY, ss.value || '');
+        showToast('Letter signer saved', 'New multi-district letters name this person.');
       });
     }
   }

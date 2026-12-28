@@ -84,8 +84,9 @@ import { derivePermitActivities } from '../data/activities';
 import { derivePermitSensitiveSpecies, derivePermitRegions, derivePermitAssociatedPermits } from '../data/scope';
 import { districtKey } from '../data/conditions';
 import { reviewDocuments } from '../data/review-documents';
+import { signerOptions, defaultSignerId } from '../data/letter-signers';
 import { userDirectory, findUser } from '../data/user';
-import { district as districtRecord } from '../data/district';
+import { district as districtRecord, roleMeta } from '../data/district';
 import { withBase } from '../lib/base';
 
 export const prototype = {
@@ -230,18 +231,20 @@ const districts = permit.studyAreas.districts.map((d) => {
   };
 });
 
-// Letter signers — the HQ Natural Resources Division staff authorized to sign permit
-// letters (an Environmental Scientist / EG). The DEFAULT is an administrator-configured
-// default signer (a site-wide setting), pre-selected on every new letter; the reviewer
-// can reassign it for this permit — shown the SAME way as district contacts (a contact
-// tile + a reassignment picker), not a free-text field.
-const signerOptions = [
-  { id: 'sig-quintero', name: 'Dana Sarabia', classification: 'Senior Environmental Scientist', email: 'nrd.research@parks.ca.gov', phone: '(916) 555-0110' },
-  { id: 'sig-okafor', name: 'J. Okafor', classification: 'Environmental Scientist', email: 'jokafor@parks.ca.gov', phone: '(916) 555-0142' },
-  { id: 'sig-mendez', name: 'R. Mendez', classification: 'Environmental Program Manager', email: 'rmendez@parks.ca.gov', phone: '(916) 555-0155' },
-  { id: 'sig-anand', name: 'Priya Anand', classification: 'Environmental Scientist', email: 'panand@parks.ca.gov', phone: '(916) 555-0168' },
-];
-const defaultSignerId = 'sig-quintero'; // the administrator-configured default signer
+// The letter-signer pool and its default live in data/letter-signers.ts (shared
+// with Templates & defaults, where an administrator sets the default).
+// Single-district letters are signed by someone in the permit's district: its
+// members are the valid signers, and the district lead is the default (the
+// district can pick another member on District management). Multi-district
+// letters are always signed by an HQ signer from the pool above.
+const districtSigners = districtRecords.flatMap((r) => r.members.map((m) => {
+  const u = findUser(m.userId);
+  return u ? {
+    id: `district-${m.userId}`, userId: m.userId, districtId: r.id, district: r.name,
+    lead: m.role === 'district-lead',
+    name: `${u.firstName} ${u.lastName}`, classification: roleMeta(m.role).label, email: u.email, phone: u.phone,
+  } : null;
+}).filter((x) => x !== null));
 const defaultSigner = signerOptions.find((s) => s.id === defaultSignerId) ?? signerOptions[0];
 
 // One flat parks list for step ②'s authorized-parks control (single list, not one
@@ -303,6 +306,7 @@ const letterData = {
   // classification print on the letter; it's picked from a tile + picker, not typed.
   signerOptions,
   signerId: defaultSignerId,
+  districtSigners,
   // Editable field seeds. Identity (salutation/piName/department/institution/
   // street/cityStateZip) is now FIXED from the application — it still seeds the
   // letter, but there are no inputs for it. Editable on step ①: projectTitle,
@@ -638,7 +642,7 @@ const letterData = {
             <h3 class="field-group__title t-heading-compact-01">Signature</h3>
             <cds-button kind="tertiary" size="md" id="signer-change">Change signer</cds-button>
           </div>
-          <p class="field-hint t-label-01">The signer's name and classification print on the letter. An administrator sets the default.</p>
+          <p class="field-hint t-label-01">Who signs the final letter. Their name and classification print on it.</p>
           <!-- The signer is shown the SAME way as a district contact: a ContactCard
                tile (one per candidate, only the selected one visible). "Change signer"
                (in the section header) reassigns. The admin-configured default is pre-selected. -->
@@ -647,6 +651,15 @@ const letterData = {
               <div class="contact-group__tiles">
                 {signerOptions.map((s) => (
                   <div data-signer-tile={s.id} style={s.id === defaultSignerId ? '' : 'display:none'}>
+                    <ContactCard role={s.classification} contact={{ name: s.name, phone: s.phone, email: s.email }} />
+                  </div>
+                ))}
+                {/* A district's external signer (no account): one tile, filled client-side. */}
+                <div data-signer-tile="district-external" style="display:none">
+                  <ContactCard role="External signer" contact={{ name: 'External signer', email: 'signer@example.org' }} />
+                </div>
+                {districtSigners.map((s) => (
+                  <div data-signer-tile={s.id} style="display:none">
                     <ContactCard role={s.classification} contact={{ name: s.name, phone: s.phone, email: s.email }} />
                   </div>
                 ))}
@@ -766,13 +779,8 @@ const letterData = {
         id="signer-select"
         title-text="Signer"
         label="Search signers by name…"
-        helper-text="An Environmental Scientist authorized to sign permit letters."
         autoalign
-      >
-        {signerOptions.map((s) => (
-          <cds-combo-box-item value={s.id}>{s.name} — {s.classification}</cds-combo-box-item>
-        ))}
-      </cds-combo-box>
+      ></cds-combo-box>
     </cds-modal-body>
     <cds-modal-footer>
       <cds-modal-footer-button kind="secondary" data-modal-close>Cancel</cds-modal-footer-button>
@@ -844,6 +852,8 @@ const letterData = {
     import { showToast, queueToast } from '../lib/toast';
   import { readSpecimen, fillSpecimen } from '../lib/specimen-fields';
   import { checkPermitWindow, flagDate } from '../lib/permit-date-rules';
+  import { DEFAULT_LETTER_SIGNER_KEY } from '../data/letter-signers';
+  import { initials } from '../lib/avatar';
     import { onRecordEdit, setRecordValues } from '../lib/record-edit';
     import { anchorFromSelection, findAnchor, paintHighlight, paintLayered, type TextAnchor } from '../lib/text-anchors';
     import { renderMentionText, wireMentionTypeahead, type MentionUser } from '../lib/comment-mentions';
@@ -1045,7 +1055,8 @@ const letterData = {
       specimens: (Array.isArray(persistedFinal.specimens) ? persistedFinal.specimens : data.specimens.map((s) => ({ ...s }))) as Specimen[],
       // The selected letter signer (an id into data.signerOptions) — persisted edits
       // win over the admin default.
-      signerId: (persistedFinal.signerId || data.signerId) as string,
+      // The lead's pick for this permit, if any; signerFor() resolves the default.
+      signerId: (persistedFinal.signerId || '') as string,
       // Reviewer overrides for the letter's three boilerplate body paragraphs
       // (intro / conditions notice / report reminder). null = use the live-derived
       // default (dates, permit type, etc. stay current); a string = the reviewer's
@@ -1216,7 +1227,9 @@ const letterData = {
     // Park changes also change which park-scoped special contacts are included, so
     // refresh the contacts editor too. (refreshContacts is defined below; syncParks is
     // only invoked after init, once every const is bound.)
-    const syncParks = () => { refreshPermitType(); renderStudyAreas(); renderFbParks(); refreshContacts(); renderPreview(); };
+    // Who may sign follows the permit type, so the signer is re-resolved with the parks.
+    let refreshSigner: () => void = () => {};
+    const syncParks = () => { refreshPermitType(); renderStudyAreas(); renderFbParks(); refreshContacts(); refreshSigner(); renderPreview(); };
 
     // Group a flat list of names into a NEW district→names map (pure — doesn't
     // touch state, so a change can be previewed/confirmed before it's committed).
@@ -1809,22 +1822,79 @@ const letterData = {
     // Defaults to the admin-set signer. The chosen signer's name + classification drive
     // the letter (state.fields.signerName / signerClassification), no free-text inputs.
     const signerGroup = document.querySelector<HTMLElement>('[data-signer-group]');
-    const signerFor = (): SignerOption =>
-      data.signerOptions.find((s) => s.id === state.signerId) ?? data.signerOptions[0];
+    // Who may sign depends on the permit type. Multi-district: always an HQ signer
+    // (default set on Templates & defaults). Single-district: a member of the
+    // permit's district; the default is the one the district chose on District
+    // management, else its district lead. A district with no record here falls
+    // back to the HQ signers.
+    const validSigners = (): SignerOption[] => {
+      const live = districts.filter((d) => (state.parks[d.name] || []).length > 0);
+      if (live.length === 1) {
+        const own = data.districtSigners.filter((s) => s.district === live[0].name);
+        if (own.length) return own;
+      }
+      return data.signerOptions;
+    };
+    const defaultSignerFor = (pool: SignerOption[]): SignerOption => {
+      const d = pool[0] as any;
+      if (d?.districtId) {
+        let chosen = ''; let districtTitle = '';
+        try {
+          const st = JSON.parse(localStorage.getItem(`manage-district-${d.districtId}`) || '{}');
+          const ds = st?.defaultSigner;
+          // An external person the district named: not a member, so built here.
+          if (ds?.kind === 'external' && ds.name) {
+            return { id: 'district-external', name: ds.name, classification: ds.title || '', email: ds.email || '', phone: '' };
+          }
+          if (ds?.kind === 'user') { chosen = `district-${ds.userId}`; districtTitle = ds.title || ''; }
+        } catch {}
+        const pick = pool.find((s) => s.id === chosen) ?? pool.find((s: any) => s.lead) ?? pool[0];
+        // The job title the district entered prints under the name.
+        return chosen === pick.id && districtTitle ? { ...pick, classification: districtTitle } : pick;
+      }
+      const admin = localStorage.getItem(DEFAULT_LETTER_SIGNER_KEY);
+      return pool.find((s) => s.id === admin) ?? pool.find((s) => s.id === data.signerId) ?? pool[0];
+    };
+    // The lead's own pick holds while it is still valid for the permit type;
+    // after a type change it gives way to the new type's default.
+    const signerFor = (): SignerOption => {
+      const pool = validSigners();
+      const dflt = defaultSignerFor(pool);
+      const picked = pool.find((s) => s.id === state.signerId);
+      return !picked || picked.id === dflt.id ? dflt : picked;
+    };
     const renderSigner = () => {
       const s = signerFor();
       if (!s) return;
+      state.signerId = s.id;
       state.fields.signerName = s.name;
       state.fields.signerClassification = s.classification;
       if (!signerGroup) return;
       signerGroup.querySelectorAll<HTMLElement>('[data-signer-tile]').forEach((tile) => {
-        tile.style.display = tile.dataset.signerTile === state.signerId ? '' : 'none';
+        const on = tile.dataset.signerTile === state.signerId;
+        tile.style.display = on ? '' : 'none';
+        const role = on ? tile.querySelector('.contact__role') : null;
+        if (role) role.textContent = s.classification;
+        if (on && s.id === 'district-external') {
+          const set = (sel: string, text: string) => { const el = tile.querySelector(sel); if (el) el.textContent = text; };
+          set('.contact__name', s.name);
+          set('.avatar', initials(s.name));
+          const link = tile.querySelector('.contact__email cds-link');
+          if (link) { link.textContent = s.email; link.setAttribute('href', `mailto:${s.email}`); }
+          tile.querySelector('.contact__copy')?.setAttribute('data-copy-email', s.email);
+        }
       });
     };
+    refreshSigner = () => { renderSigner(); };
     const signerModal = $('signer-modal') as any;
     const signerSelect = $('signer-select') as any;
     $('signer-change')?.addEventListener('click', () => {
-      if (signerSelect) signerSelect.value = state.signerId;
+      if (signerSelect) {
+        const dflt = defaultSignerFor(validSigners());
+        signerSelect.innerHTML = [...validSigners(), ...(dflt.id === 'district-external' ? [dflt] : [])]
+          .map((o) => `<cds-combo-box-item value="${esc(o.id)}">${esc(o.name)} — ${esc(o.classification)}</cds-combo-box-item>`).join('');
+        signerSelect.value = state.signerId;
+      }
       if (signerModal) signerModal.open = true;
     });
     $('signer-save')?.addEventListener('click', () => {

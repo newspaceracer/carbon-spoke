@@ -170,16 +170,14 @@ const districtsSorted = [...districtDirectory].sort((a, b) => a.name.localeCompa
 
         <!-- ── Default signer (Story 7, single-district) ──────────────────────── -->
         <PermitSection title="Default signer">
-          <cds-button slot="aside" id="set-signer" kind="tertiary" size="md">Set default signer</cds-button>
+          <cds-button slot="aside" id="set-signer" kind="tertiary" size="md">Change signer</cds-button>
           <p class="section-hint t-body-01">
-            The second signature on this district's <strong>single-district</strong> permits.
-            The Responsible analyst signs first; this person co-signs to activate. Choose a
-            district member or an external person — they're notified to sign via DocuSign and
-            need no account.
+            Signs the final letter on this district's <strong>single-district</strong> permits.
+            Defaults to the district lead. A district member or an external person can sign.
           </p>
           <!-- carbon-checked: empty-state copy is prose, not a control — a <p> with a
                Carbon type role is the house pattern (see the users console empty states). -->
-          <p id="signer-empty" class="empty t-body-01">No default signer set.</p>
+          <p id="signer-empty" class="empty t-body-01">No district lead to sign yet. Choose a member.</p>
           <div id="signer-card" class="identity" hidden>
             <p class="identity__name t-heading-compact-01" id="signer-name"></p>
             <p class="identity__meta t-body-01">
@@ -187,7 +185,7 @@ const districtsSorted = [...districtDirectory].sort((a, b) => a.name.localeCompa
               <span id="signer-tag"></span>
             </p>
             <div class="signer-actions">
-              <cds-button kind="ghost" size="sm" id="signer-remove">Remove</cds-button>
+              <cds-button kind="ghost" size="sm" id="signer-remove">Use district lead</cds-button>
             </div>
           </div>
         </PermitSection>
@@ -218,7 +216,7 @@ const districtsSorted = [...districtDirectory].sort((a, b) => a.name.localeCompa
           <div id="m-mode-wrap">
             <p class="modal-hint t-label-01" id="m-mode-label">Add an existing account, or invite someone new.</p>
             <cds-content-switcher id="m-mode" value="existing">
-              <cds-content-switcher-item value="existing" selected>Existing user</cds-content-switcher-item>
+              <cds-content-switcher-item value="existing" selected>District member</cds-content-switcher-item>
               <cds-content-switcher-item value="new">Invite new user</cds-content-switcher-item>
             </cds-content-switcher>
           </div>
@@ -332,7 +330,7 @@ const districtsSorted = [...districtDirectory].sort((a, b) => a.name.localeCompa
       <cds-modal-header>
         <cds-modal-close-button></cds-modal-close-button>
         <cds-modal-label>Default signer</cds-modal-label>
-        <cds-modal-heading id="signer-modal-heading">Set default signer</cds-modal-heading>
+        <cds-modal-heading id="signer-modal-heading">Change signer</cds-modal-heading>
       </cds-modal-header>
       <cds-modal-body>
         <cds-inline-notification
@@ -347,9 +345,9 @@ const districtsSorted = [...districtDirectory].sort((a, b) => a.name.localeCompa
 
         <div class="modal-grid">
           <!-- Two ways to name the signer: an existing account, or an external
-               person who signs via DocuSign and needs no account. -->
+               person, who needs no account in this system. -->
           <div id="signer-mode-wrap">
-            <p class="modal-hint t-label-01">Choose an existing user, or add an external person.</p>
+            <p class="modal-hint t-label-01">Choose a district member, or add an external person.</p>
             <cds-content-switcher id="signer-mode" value="existing">
               <cds-content-switcher-item value="existing" selected>Existing user</cds-content-switcher-item>
               <cds-content-switcher-item value="external">External person</cds-content-switcher-item>
@@ -359,14 +357,17 @@ const districtsSorted = [...districtDirectory].sort((a, b) => a.name.localeCompa
           <div id="signer-existing">
             <!-- autoalign: Floating UI floats the open list out of the modal's
                  scroll container so the options aren't clipped at the bottom. -->
-            <cds-combo-box id="signer-user" title-text="User" label="Search users by name…" autoalign></cds-combo-box>
+            <cds-combo-box id="signer-user" title-text="District member" label="Search members by name…" autoalign></cds-combo-box>
           </div>
 
           <div id="signer-external" hidden>
             <cds-text-input id="signer-ext-name" label="Full name" placeholder="e.g. Dana Reyes"></cds-text-input>
             <cds-text-input id="signer-ext-email" type="email" label="Email" placeholder="name@example.org"></cds-text-input>
-            <p class="modal-hint t-label-01">They’re notified to sign via DocuSign and need no account.</p>
+            <p class="modal-hint t-label-01">They need no account in this system.</p>
           </div>
+
+          <!-- Shared by both paths: prints under the signer's name on the letter. -->
+          <cds-text-input id="signer-title" label="Job title" helper-text="Prints under their name on the letter." autocomplete="off"></cds-text-input>
         </div>
       </cds-modal-body>
       <cds-modal-footer>
@@ -404,11 +405,11 @@ const districtsSorted = [...districtDirectory].sort((a, b) => a.name.localeCompa
   type Park = { name: string; designation: string };
   type AutoAssign = { mode: 'none' | 'specific' | 'all'; parks: string[] };
   type Member = { userId: string; role: string; autoAssign: AutoAssign; published: boolean };
-  // The default second signer: an existing account (by id) OR an external person
+  // The default letter signer: an existing account (by id) OR an external person
   // (name + email, no account), or none.
   type DefaultSigner =
-    | { kind: 'user'; userId: string }
-    | { kind: 'external'; name: string; email: string }
+    | { kind: 'user'; userId: string; title?: string }
+    | { kind: 'external'; name: string; email: string; title?: string }
     | null;
   type State = { office: Office; parks: Park[]; members: Member[]; defaultSigner: DefaultSigner };
 
@@ -1035,35 +1036,47 @@ const districtsSorted = [...districtDirectory].sort((a, b) => a.name.localeCompa
     if (warn) warn.hidden = true;
   };
 
-  // Any internal account can be picked as the signer (not scoped like members).
+  // Valid signers are this district's members (the leads included).
   const buildSignerUserOptions = (selected: string) => {
     const box = signerUserBox();
     if (!box) return;
-    box.innerHTML = directory
-      .map((u) => ({ id: u.id, r: resolveUser(u.id) }))
+    box.innerHTML = state.members
+      .map((m) => ({ id: m.userId, r: resolveUser(m.userId), role: roleMeta(m.role).label }))
+      .filter((x) => x.r)
       .sort((a, b) => (a.r?.name ?? '').localeCompare(b.r?.name ?? ''))
-      .map(({ id, r }) => `<cds-combo-box-item value="${esc(id)}">${esc(r?.name ?? id)} · ${esc(r?.email ?? '')}</cds-combo-box-item>`)
+      .map(({ id, r, role }) => `<cds-combo-box-item value="${esc(id)}">${esc(r?.name ?? id)} · ${esc(role)}</cds-combo-box-item>`)
       .join('');
     box.value = selected || '';
   };
+
+  // With nothing chosen, the signer is the district lead (the first, if several).
+  const leadSigner = (): DefaultSigner => {
+    const lead = state.members.find((m) => m.role === 'district-lead' && resolveUser(m.userId));
+    return lead ? { kind: 'user', userId: lead.userId } : null;
+  };
+  const roleLabelOf = (userId: string) => roleMeta(state.members.find((m) => m.userId === userId)?.role ?? '').label;
 
   const signerDisplay = (s: DefaultSigner): { name: string; email: string; tag: string } | null => {
     if (!s) return null;
     if (s.kind === 'user') {
       const u = resolveUser(s.userId);
-      return u ? { name: u.name, email: u.email, tag: 'District / agency user' } : null;
+      return u ? { name: u.name, email: u.email, tag: s.title || roleLabelOf(s.userId) } : null;
     }
-    return { name: s.name || s.email, email: s.name ? s.email : '', tag: 'External signer' };
+    return { name: s.name || s.email, email: s.name ? s.email : '', tag: s.title || 'External signer' };
   };
 
   const renderSigner = () => {
-    const d = signerDisplay(state.defaultSigner);
+    const chosen = signerDisplay(state.defaultSigner);
+    const d = chosen ?? signerDisplay(leadSigner());
     const empty = $('signer-empty');
     const card = $('signer-card');
     const btn = $('set-signer') as any;
+    const reset = $('signer-remove') as HTMLElement | null;
     if (empty) empty.hidden = !!d;
     if (card) card.hidden = !d;
-    if (btn) btn.textContent = d ? 'Change default signer' : 'Set default signer';
+    if (btn) btn.textContent = d ? 'Change signer' : 'Choose signer';
+    // "Use district lead" only when someone else was chosen.
+    if (reset) reset.style.display = chosen ? '' : 'none';
     if (d) {
       if ($('signer-name')) $('signer-name')!.textContent = d.name;
       if ($('signer-email')) $('signer-email')!.textContent = d.email;
@@ -1072,15 +1085,17 @@ const districtsSorted = [...districtDirectory].sort((a, b) => a.name.localeCompa
   };
 
   const openSignerModal = () => {
-    const s = state.defaultSigner;
+    const s = state.defaultSigner ?? leadSigner();
     if (signerModeEl()) signerModeEl().value = s?.kind === 'external' ? 'external' : 'existing';
     buildSignerUserOptions(s?.kind === 'user' ? s.userId : '');
+    const titleEl = $('signer-title') as any;
+    if (titleEl) titleEl.value = s?.title ?? '';
     const extName = $('signer-ext-name') as any;
     const extEmail = $('signer-ext-email') as any;
     if (extName) { extName.value = s?.kind === 'external' ? s.name : ''; extName.invalid = false; }
     if (extEmail) { extEmail.value = s?.kind === 'external' ? s.email : ''; extEmail.invalid = false; }
     applySignerMode();
-    if ($('signer-modal-heading')) $('signer-modal-heading')!.textContent = s ? 'Change default signer' : 'Set default signer';
+    if ($('signer-modal-heading')) $('signer-modal-heading')!.textContent = s ? 'Change signer' : 'Choose signer';
     if (signerModal) signerModal.open = true;
   };
 
@@ -1096,35 +1111,41 @@ const districtsSorted = [...districtDirectory].sort((a, b) => a.name.localeCompa
     const showSignerWarn = (title: string, subtitle: string) => {
       if (warn) { warn.title = title; warn.subtitle = subtitle; warn.hidden = false; }
     };
+    const title = (($('signer-title') as any)?.value || '').trim();
     if (signerCurrentMode() === 'existing') {
       const userId = signerUserBox()?.value || '';
       if (!userId || !resolveUser(userId)) {
-        showSignerWarn('Select a user', 'Search and select an existing account, or switch to “External person”.');
+        showSignerWarn('Select a member', 'Search and select a member of this district, or switch to “External person”.');
         return;
       }
-      state.defaultSigner = { kind: 'user', userId };
+      state.defaultSigner = { kind: 'user', userId, ...(title ? { title } : {}) };
     } else {
       const extName = $('signer-ext-name') as any;
       const extEmail = $('signer-ext-email') as any;
       const name = (extName?.value || '').trim();
       const email = (extEmail?.value || '').trim();
+      // The name prints on the letter, so it can't be empty.
+      if (!name) {
+        if (extName) { extName.invalid = true; extName.invalidText = 'Enter a name'; }
+        return;
+      }
       if (!email) {
         if (extEmail) { extEmail.invalid = true; extEmail.invalidText = 'Enter an email address.'; }
         return;
       }
-      state.defaultSigner = { kind: 'external', name, email };
+      state.defaultSigner = { kind: 'external', name, email, ...(title ? { title } : {}) };
     }
     persist(); // instant-apply at confirmation
     renderSigner();
     if (signerModal) signerModal.open = false;
-    toast('Default signer saved', 'Single-district permits in this district route their second signature here.');
+    toast('Signer saved', 'This district’s single-district letters name this person.');
   });
 
   $('signer-remove')?.addEventListener('click', () => {
     state.defaultSigner = null;
     persist();
     renderSigner();
-    toast('Default signer removed', 'Single-district permits will have no preset second signer.');
+    toast('Signer reset', 'The district lead signs single-district letters.');
   });
 
   // ── Wire everything ────────────────────────────────────────────────────────

@@ -224,7 +224,7 @@ permit data.
    - ⤳ Refines [[edit-pattern-view-first]]: for the reviewer flow, editing happens
      inline in the review wizard rather than via a per-section Make-changes toggle.
 ### NEW — Signer permit-role + two-signature workflow ❌ SUPERSEDED
-> **Superseded.** 2026-12-28: there is no DocuSign integration and no second signer. The Responsible analyst approves the permit, downloads the letter, has it signed outside the system, and uploads the signed copy; that upload makes the permit Active. Everything below in this section is kept for history only.
+> **Superseded.** 2026-12-28: there is no DocuSign integration and no second signer. The Responsible analyst approves the permit, downloads the letter, gets it signed by the letter's signer outside the system (through DocuSign, run by hand), and uploads the signed copy; that upload makes the permit Active. Everything below in this section is kept for history only.
 
 - **New per-permit role/capability: `Signer`.** Permit-level roles are now
   **Responsible analyst, Supporting analyst, and Signer** (Signer is a permit-scoped

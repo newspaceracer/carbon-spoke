@@ -83,13 +83,20 @@ is **auto-reassigned** (multi→single ⇒ the remaining district's Lead; single
 
 ## 3. Signing (signed-letter upload)
 - **No in-system signing.** There is no DocuSign integration and no second
-  signer, so no signer is configured on Templates & Defaults or District
-  management. (Decided 2026-10-26; confirmed 2026-12-28.)
+  signer. (Decided 2026-10-26; confirmed 2026-12-28.)
 - The **Responsible analyst** (or a System Admin) **approves** the permit in the
   review wizard → status **Out for signature**.
-- The RA downloads the letter, has it signed outside the system, and **uploads
-  the signed copy**. The system records that the signed letter was uploaded and
-  by whom, not who signed it.
+- The RA downloads the letter, gets it signed by the **letter's signer** outside
+  the system (through DocuSign, run by the RA), and **uploads the signed copy**.
+- The letter's signer is whoever signs the final letter.
+  - **Multi-district:** always an HQ signer. The default is set on Templates &
+    Defaults; the RA can pick another HQ signer on a permit.
+  - **Single-district:** the district's signer, set on District management. It
+    defaults to the district lead (one of them, if several) and can be changed
+    to another district member or an external person, with a job title. The RA
+    can pick another member of that district on a permit.
+- The system records that the signed letter was uploaded and by whom, not who
+  signed it.
 
 ---
 
