@@ -74,6 +74,7 @@ import ContactCard from '../components/ContactCard.astro';
 import ConditionsEditor from '../components/ConditionsEditor.astro';
 import RecordGlance from '../components/record/RecordGlance.astro';
 import IssueModal from '../components/IssueModal.astro';
+import SpecimenDialog from '../components/SpecimenDialog.astro';
 import { recordAttention } from '../lib/record-summary';
 import '../styles/permit-letter.css';
 import DocumentViewer from '../components/DocumentViewer.astro';
@@ -563,6 +564,14 @@ const letterData = {
         </div>
 
         <div class="field-group">
+          <h3 class="field-group__title t-heading-compact-01">Letter date</h3>
+          <cds-date-picker id="fb-letter-date" date-format="m/d/Y">
+            <cds-date-picker-input kind="single" label-text="Date on the letter" placeholder="mm/dd/yyyy"></cds-date-picker-input>
+          </cds-date-picker>
+          <p class="field-hint t-label-01">Defaults to today.</p>
+        </div>
+
+        <div class="field-group">
           <h3 class="field-group__title t-heading-compact-01">Permit window</h3>
           <cds-date-picker id="fb-window" date-format="m/d/Y">
             <cds-date-picker-input kind="from" label-text="Permit start" placeholder="mm/dd/yyyy"></cds-date-picker-input>
@@ -704,6 +713,8 @@ const letterData = {
       </p>
       <!-- Unfinished supporting reviews warn but never block the Responsible analyst. -->
       <cds-inline-notification id="send-open-reviews" kind="warning" low-contrast hide-close-button style="display: none"></cds-inline-notification>
+      <!-- Unanswered contact change requests warn too; approving closes them as declined. -->
+      <cds-inline-notification id="send-open-requests" kind="warning" low-contrast hide-close-button subtitle="They close as declined when you approve." style="display: none"></cds-inline-notification>
     </cds-modal-body>
     <cds-modal-footer>
       <cds-modal-footer-button kind="secondary" data-modal-close>Keep editing</cds-modal-footer-button>
@@ -736,29 +747,9 @@ const letterData = {
   <!-- Add / edit an issue for the researcher (shared dialog, lib/issue-ui). -->
   <IssueModal />
 
-  <cds-modal id="specimen-modal" size="md">
-    <cds-modal-header>
-      <cds-modal-close-button></cds-modal-close-button>
-      <cds-modal-label>Authorized collection</cds-modal-label>
-      <cds-modal-heading id="specimen-modal-heading">Add a specimen type</cds-modal-heading>
-    </cds-modal-header>
-    <cds-modal-body>
-      <div class="spec-fields">
-        <div class="spec-fields__wide">
-          <cds-text-input id="ns-species" label="Species"></cds-text-input>
-        </div>
-        <cds-text-input id="ns-quantity" label="Quantity"></cds-text-input>
-        <cds-text-input id="ns-portion" label="Portion"></cds-text-input>
-        <div class="spec-fields__wide">
-          <cds-text-input id="ns-condition" label="Condition"></cds-text-input>
-        </div>
-      </div>
-    </cds-modal-body>
-    <cds-modal-footer>
-      <cds-modal-footer-button kind="secondary" data-modal-close>Cancel</cds-modal-footer-button>
-      <cds-modal-footer-button kind="primary" id="ns-save">Add specimen</cds-modal-footer-button>
-    </cds-modal-footer>
-  </cds-modal>
+  <!-- The application form's own specimen dialog (shared component), so the
+       fields and their validation match the form. -->
+  <SpecimenDialog label="Authorized collection" heading="Add specimen" primaryId="ns-save" />
 
   <!-- Change the letter signer — the SAME button→modal→search pattern as Add member:
        the Signature section's "Change signer" opens this, you pick from the signer
@@ -848,9 +839,11 @@ const letterData = {
       type PermitCondition,
     } from '../data/conditions';
     import { readIdentity } from '../lib/maintenance';
-    import { readPermitRole, actsAsResponsible, normalizeStatus } from '../lib/permissions';
+    import { readPermitRole, writePermitRole, actsAsResponsible, normalizeStatus } from '../lib/permissions';
     import { actorEmail, markReviewComplete, notifyResponsibleAgent } from '../lib/review-complete';
-    import { showToast } from '../lib/toast';
+    import { showToast, queueToast } from '../lib/toast';
+  import { readSpecimen, fillSpecimen } from '../lib/specimen-fields';
+  import { checkPermitWindow, flagDate } from '../lib/permit-date-rules';
     import { onRecordEdit, setRecordValues } from '../lib/record-edit';
     import { anchorFromSelection, findAnchor, paintHighlight, paintLayered, type TextAnchor } from '../lib/text-anchors';
     import { renderMentionText, wireMentionTypeahead, type MentionUser } from '../lib/comment-mentions';
@@ -1030,6 +1023,8 @@ const letterData = {
         ? persistedFinal.reportISO
         : reportDueISO(persistedFinal.endISO || data.window.endISO)) as string,
       reportOverridden: Boolean(persistedFinal.reportOverridden && persistedFinal.reportISO),
+      // The date printed on the letter — the lead picks it (default: today).
+      letterISO: (persistedFinal.letterISO || toISO(new Date())) as string,
       parks: initialParkMap,
       // The district's contact list (what the letter prints) — a flat array of entries
       // per district, each a person + park scope. Seeded from the roster, then fully
@@ -1080,7 +1075,7 @@ const letterData = {
     const persistConditions = () => { savePermitConditions(permitId, state.conditions); flashSaved(); };
     const persistFinal = () => {
       localStorage.setItem(finalKey, JSON.stringify({
-        ...persistedFinal, startISO: state.startISO, endISO: state.endISO, reportISO: state.reportISO, reportOverridden: state.reportOverridden,
+        ...persistedFinal, startISO: state.startISO, endISO: state.endISO, reportISO: state.reportISO, reportOverridden: state.reportOverridden, letterISO: state.letterISO,
         fields: state.fields, specimens: state.specimens, contacts: state.contacts,
         contactRequests: state.contactRequests, signerId: state.signerId,
         letterCopy: state.letterCopy,
@@ -1269,6 +1264,7 @@ const letterData = {
     };
     let pendingRA: { name: string } | null = null;
 
+    let leaveAfterCommit: 'reload' | 'permit' | null = null;
     const reassignOnFlip = (beforeLive: typeof districts, afterLive: typeof districts) => {
       const dropped = beforeLive.filter((b) => !afterLive.some((a) => a.key === b.key)).map((d) => d.name);
       if (dropped.length) pruneDroppedSAs(dropped);
@@ -1281,6 +1277,15 @@ const letterData = {
       if (!newRA) return;
 
       localStorage.setItem(`permit-responsible-agent-${permitId}`, newRA.name);
+      // The person who made the change stops being the Responsible analyst (epic
+      // R26): a Supporting analyst if their district is still on the permit, else
+      // off the team. commitParks reloads them into what they may now see.
+      if (wizRole === 'responsible' && !isAdmin) {
+        const stillOn = !!me?.district && afterLive.some((d) => d.key === me.district);
+        writePermitRole(permitId, stillOn ? 'supporting' : 'none');
+        queueToast(`${newRA.name} is now the Responsible analyst`, stillOn ? 'You are a Supporting analyst on this permit.' : 'You are no longer assigned to this permit.');
+        leaveAfterCommit = stillOn ? 'reload' : 'permit';
+      }
       const outgoing = data.currentUser || 'Reviewer';
       const first = (n: string) => n.replace(/^(Dr\.?|Prof\.?)\s+/i, '').split(/\s+/)[0];
       const vars = {
@@ -1306,6 +1311,8 @@ const letterData = {
       if (state.conditions.length !== before) { persistConditions(); renderConditionsInput(); }
       reassignOnFlip(beforeLive, afterLive);
       persistParks(); syncParks();
+      if (leaveAfterCommit === 'reload') { localStorage.setItem(stepKey, '0'); window.location.reload(); }
+      else if (leaveAfterCommit === 'permit') window.location.href = data.permitUrl;
     };
 
     // A change that clears the LAST park of a district needs confirmation: that
@@ -1837,7 +1844,6 @@ const letterData = {
     const specModal = $('specimen-modal') as any;
     const specHeading = $('specimen-modal-heading');
     const specSaveBtn = $('ns-save') as any;
-    const NS_IDS = ['ns-species', 'ns-quantity', 'ns-portion', 'ns-condition'] as const;
     let editingSpecIndex: number | null = null;
 
     const renderSpecimensInput = () => {
@@ -1863,12 +1869,9 @@ const letterData = {
     const openSpecimenModal = (index: number | null) => {
       editingSpecIndex = index;
       const s = index !== null ? state.specimens[index] : null;
-      if (specHeading) specHeading.textContent = index !== null ? 'Edit specimen' : 'Add a specimen type';
+      if (specHeading) specHeading.textContent = index !== null ? 'Edit specimen' : 'Add specimen';
       if (specSaveBtn) specSaveBtn.textContent = index !== null ? 'Save specimen' : 'Add specimen';
-      ($('ns-species') as any).value = s?.species ?? '';
-      ($('ns-quantity') as any).value = s?.quantity ?? '';
-      ($('ns-portion') as any).value = s?.portion ?? '';
-      ($('ns-condition') as any).value = s?.condition ?? '';
+      fillSpecimen(s ? { species: s.species, quantity: s.quantity, size: s.portion, condition: s.condition } : null);
       if (specModal) specModal.open = true;
     };
 
@@ -1886,11 +1889,10 @@ const letterData = {
       });
     }
     specSaveBtn?.addEventListener('click', () => {
-      const val = (id: string) => (($(id) as any)?.value ?? '').toString().trim();
-      const species = val('ns-species');
-      // Species is the identifying field — bail to it if empty, so no blank row.
-      if (!species) { ($('ns-species') as any)?.focus(); return; }
-      const entry = { species, quantity: val('ns-quantity'), portion: val('ns-portion'), condition: val('ns-condition') };
+      // The form's rule: all four fields required, the first empty one flagged.
+      const f = readSpecimen();
+      if (!f) return;
+      const entry = { species: f.species, quantity: f.quantity, portion: f.size, condition: f.condition };
       if (editingSpecIndex !== null) state.specimens[editingSpecIndex] = entry;
       else state.specimens.push(entry);
       if (specModal) specModal.open = false;
@@ -1928,16 +1930,37 @@ const letterData = {
     const reportPicker = $('fb-report') as any;
     if (windowPicker) windowPicker.value = `${state.startISO}/${state.endISO}`;
     if (reportPicker) reportPicker.value = state.reportISO;
+    // Date rules (epic R50, R51): a date that breaks one shows its message at the
+    // field and is NOT saved — the letter keeps the last valid dates.
+    const winFrom = windowPicker?.querySelector('cds-date-picker-input[kind="from"]') as any;
+    const winTo = windowPicker?.querySelector('cds-date-picker-input[kind="to"]') as any;
+    const reportInput = reportPicker?.querySelector('cds-date-picker-input') as any;
     windowPicker?.addEventListener('cds-date-picker-changed', (e: any) => {
       const dates: Date[] = e.detail?.selectedDates || [];
-      if (dates[0]) state.startISO = toISO(dates[0]);
-      if (dates[1]) state.endISO = toISO(dates[1]);
-      if (!state.reportOverridden) { state.reportISO = reportDueISO(state.endISO); if (reportPicker) reportPicker.value = state.reportISO; }
+      const s0 = dates[0] ? toISO(dates[0]) : state.startISO;
+      const e0 = dates[1] ? toISO(dates[1]) : state.endISO;
+      flagDate(winFrom, ''); flagDate(winTo, '');
+      const broken = checkPermitWindow(s0, e0, state.startISO); // the application form's rules
+      if (broken) { flagDate(broken.field === 'from' ? winFrom : winTo, broken.message); return; }
+      state.startISO = s0; state.endISO = e0;
+      // A due date the lead picked that now falls before the new end goes back to
+      // following the end date.
+      if (state.reportOverridden && state.reportISO < state.endISO) state.reportOverridden = false;
+      if (!state.reportOverridden) { state.reportISO = reportDueISO(state.endISO); if (reportPicker) reportPicker.value = state.reportISO; flagDate(reportInput, ''); }
       persistFinal(); renderPreview();
+    });
+    const letterDatePicker = $('fb-letter-date') as any;
+    if (letterDatePicker) letterDatePicker.value = state.letterISO;
+    letterDatePicker?.addEventListener('cds-date-picker-changed', (e: any) => {
+      const d: Date | undefined = e.detail?.selectedDates?.[0];
+      if (d) { state.letterISO = toISO(d); persistFinal(); renderPreview(); }
     });
     reportPicker?.addEventListener('cds-date-picker-changed', (e: any) => {
       const d: Date | undefined = e.detail?.selectedDates?.[0];
-      if (d) { state.reportISO = toISO(d); state.reportOverridden = true; persistFinal(); renderPreview(); }
+      if (!d) return;
+      if (toISO(d) < state.endISO) { flagDate(reportInput, 'Due date can’t be before the permit end'); return; }
+      flagDate(reportInput, '');
+      state.reportISO = toISO(d); state.reportOverridden = true; persistFinal(); renderPreview();
     });
 
     // ── Live letter preview (modeled on the real template) ──────────────────────
@@ -1946,7 +1969,7 @@ const letterData = {
     const letterHosts = [...document.querySelectorAll<HTMLElement>('.letter-host')];
     const identityRecap = $('identity-recap');
     const packageRecap = $('package-recap');
-    const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+    const letterDate = () => parseISO(state.letterISO).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
 
     // ── Editable letter copy (step ②) ───────────────────────────────────────────
     // The three boilerplate body paragraphs are directly editable in the step-②
@@ -2140,7 +2163,7 @@ const letterData = {
           <p class="t-label-01">Armando Quintero, Director · P.O. Box 942896, Sacramento, CA 94296-0001</p>
         </header>
 
-        <p class="ltr__date t-body-01">${today}</p>
+        <p class="ltr__date t-body-01">${letterDate()}</p>
         <address class="ltr__to t-body-01">${esc(f.piName)}<br>${esc(f.department)}<br>${esc(f.institution)}<br>${esc(f.street)}<br>${esc(f.cityStateZip)}</address>
         <p class="ltr__body t-body-01">Dear ${esc(f.salutation)} ${esc(f.piName)}:</p>
         <p class="ltr__body ltr__body--copy t-body-01" data-copy="intro">${copyFor('intro')}</p>
@@ -2239,7 +2262,17 @@ const letterData = {
       note.setAttribute('title', open.length === 1 ? '1 review not complete' : `${open.length} reviews not complete`);
       note.setAttribute('subtitle', open.join(', '));
     };
+    const openRequestCount = () => Object.values(state.contactRequests).reduce((n, list) => n + list.length, 0);
+    const warnOpenRequests = () => {
+      const note = $('send-open-requests') as any;
+      if (!note) return;
+      const n = openRequestCount();
+      note.style.display = n ? '' : 'none';
+      note.setAttribute('title', n === 1 ? '1 contact change request not answered' : `${n} contact change requests not answered`);
+    };
     $('send-confirm')?.addEventListener('click', () => {
+      // Unanswered contact change requests close as declined at approval.
+      Object.keys(state.contactRequests).forEach((k) => (state.contactRequests[k] = []));
       persistFinal(); persistParks(); persistConditions();
       // Freeze the letter exactly as sent — the application record's "Final permit
       // letter" tab shows this copy (an approved letter must not re-derive later).
@@ -2371,8 +2404,14 @@ const letterData = {
       // Can't finalize the letter or send it while a district on the permit has no
       // contact. (Advancing past step ② does NOT lock contacts — the lead can still
       // edit them until the letter is sent; see send-confirm.)
+      if (isLead && current >= 1 && !selectedNames().length) {
+        showToast('Authorize at least one park', 'The letter can’t be finalized with no parks.', 'warning');
+        goTo(1);
+        requestAnimationFrame(() => { fbSelect?.scrollIntoView({ block: 'center', behavior: scrollBehavior() }); fbSelect?.focus?.(); });
+        return;
+      }
       if (isLead && current >= 1 && !contactsComplete()) return;
-      if (current === PAGES - 1) { warnOpenReviews(); sendModal.open = true; return; }
+      if (current === PAGES - 1) { warnOpenReviews(); warnOpenRequests(); sendModal.open = true; return; }
       goTo(current + 1);
     };
     nextBtn?.addEventListener('click', advance);
@@ -3206,12 +3245,30 @@ const letterData = {
         saveState.setAttribute('status', 'finished');
         saveState.textContent = 'Saved';
         tools.prepend(saveState);
+        // A failed save (epic R3): "Couldn't save" + Try again; the change stays on
+        // screen and no success toast shows. The prototype has no server, so
+        // ?save=fail makes the first save fail to show the state.
+        const retry = document.createElement('cds-button');
+        retry.setAttribute('kind', 'ghost'); retry.setAttribute('size', 'sm');
+        retry.textContent = 'Try again';
+        retry.style.display = 'none';
+        saveState.after(retry);
+        let failNext = new URLSearchParams(location.search).get('save') === 'fail';
+        retry.addEventListener('click', () => flashSaved());
         let saveTimer: number | undefined;
         flashSaved = () => {
           saveState.setAttribute('status', 'active');
           saveState.textContent = 'Saving…';
+          retry.style.display = 'none';
           clearTimeout(saveTimer);
           saveTimer = window.setTimeout(() => {
+            if (failNext) {
+              failNext = false;
+              saveState.setAttribute('status', 'error');
+              saveState.textContent = 'Couldn’t save';
+              retry.style.display = '';
+              return;
+            }
             saveState.setAttribute('status', 'finished');
             saveState.textContent = 'Saved';
             // Toast once the burst settles, matching the app's save pattern — the

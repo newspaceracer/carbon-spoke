@@ -1,0 +1,53 @@
+---
+// The ONE specimen dialog — the application form (DataCollectionStep) and the
+// review wizard (final-letter) both render this, so the fields, labels and
+// validation can't drift apart. A value the Responsible analyst edits in the
+// wizard uses the same control and rules as the form (epic R72).
+//
+// The caller owns what happens on the primary button; it reads the fields with
+// readSpecimen() from lib/specimen-fields.ts, which also flags an empty field.
+interface Props {
+  label: string;        // the small label above the heading
+  heading: string;
+  primaryId: string;    // id of the primary footer button
+  closeLabel?: string;  // secondary button: "Done" for batch add, "Cancel" otherwise
+}
+const { label, heading, primaryId, closeLabel = 'Cancel' } = Astro.props;
+---
+
+<cds-modal id="specimen-modal" size="md">
+  <cds-modal-header>
+    <cds-modal-close-button></cds-modal-close-button>
+    <cds-modal-label>{label}</cds-modal-label>
+    <cds-modal-heading id="specimen-modal-heading">{heading}</cds-modal-heading>
+  </cds-modal-header>
+  <cds-modal-body>
+    <div class="specimen-grid">
+      <div class="specimen-grid__wide">
+        <cds-text-input id="ns-species" label="Species (required)" autocomplete="off" data-modal-primary-focus></cds-text-input>
+      </div>
+      <cds-text-input id="ns-quantity" label="Quantity (required)" autocomplete="off"></cds-text-input>
+      <cds-text-input id="ns-size" label="Size (required)" autocomplete="off"></cds-text-input>
+      <div class="specimen-grid__wide">
+        <cds-text-input id="ns-condition" label="Condition (required)" autocomplete="off"></cds-text-input>
+      </div>
+    </div>
+  </cds-modal-body>
+  <cds-modal-footer>
+    <cds-modal-footer-button kind="secondary" data-modal-close>{closeLabel}</cds-modal-footer-button>
+    <cds-modal-footer-button kind="primary" id={primaryId}>Add specimen</cds-modal-footer-button>
+  </cds-modal-footer>
+</cds-modal>
+
+<style>
+  /* Page-level layout only: two columns, species and condition span both. */
+  .specimen-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--cds-spacing-05);
+  }
+  .specimen-grid__wide { grid-column: 1 / -1; }
+  @media (max-width: 42rem) {
+    .specimen-grid { grid-template-columns: 1fr; }
+  }
+</style>

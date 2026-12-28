@@ -6,6 +6,7 @@
 // page composes the same sections read-only, so the two surfaces can't drift.
 //
 // Pure data (no DOM): safe to import from Astro frontmatter.
+import { expertiseOptions } from '../data/user';
 import type { EditField, EditSpec } from './record-edit';
 import { permit, type MetaRow, type Contact } from '../data/permit';
 import { parks } from '../data/parks';
@@ -38,14 +39,7 @@ const sa = permit.studyAreas;
 // Project categories — the CA State Parks scientific-research classifications the
 // analyst can reclassify the permit into (invented, credible). The application's
 // own category is guaranteed present so the dropdown always has a valid seed.
-const categories = [
-  'Marine Aquatic Resources',
-  'Freshwater Aquatic Resources',
-  'Botanical Resources',
-  'Terrestrial Wildlife',
-  'Geology & Paleontology',
-  'Cultural & Archaeological Resources',
-];
+const categories = expertiseOptions.map((o) => o.label); // the application form's own list
 export const categoryOptions = categories.includes(permit.category) ? categories : [permit.category, ...categories];
 
 /** The research-team contact cards: organization, PI, field lead, submitter — one
@@ -162,11 +156,11 @@ export const editSpecs: Record<string, EditSpec> = {
   },
   'project-title': {
     section: 'Project information', title: 'Project title', role: 'letter-title',
-    fields: [{ name: 'title', label: 'Project title', type: 'text', maxCount: 200 }], values: { title: permit.name },
+    fields: [{ name: 'title', label: 'Project title (required)', type: 'text', maxCount: 200, required: 'Enter a project title' }], values: { title: permit.name },
   },
   'project-category': {
     section: 'Project information', title: 'Category', role: 'letter-category',
-    fields: [{ name: 'category', label: 'Category', type: 'select', options: categoryOptions }], values: { category: permit.category },
+    fields: [{ name: 'category', label: 'Project category (required)', type: 'select', options: categoryOptions }], values: { category: permit.category },
   },
   'project-purpose': {
     section: 'Project information', title: 'Project purpose',

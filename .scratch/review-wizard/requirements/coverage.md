@@ -1,7 +1,7 @@
 # Coverage — review-wizard
 
 Checked: 2026-12-27
-Screens: 8 · Requirements: 71 (highest number ever used: R71) · Open questions cited: 4
+Screens: 8 · Requirements: 72 (highest number ever used: R72) · Open questions cited: 3
 
 ## How this was verified
 
@@ -16,12 +16,12 @@ Not checked by script: whether a requirement states its inventory item correctly
 | Screens (SCR) | 18 | 17 | 1 | 0 |
 | States (STA) | 22 | 21 | 1 | 0 |
 | Actions (ACN) | 32 | 32 | 0 | 0 |
-| Rules (RUL) | 46 | 46 | 0 | 0 |
+| Rules (RUL) | 48 | 48 | 0 | 0 |
 | Objects (OBJ) | 12 | 12 | 0 | 0 |
 | Actors (ACT) | 4 | 4 | 0 | 0 |
 | Spec decisions | 0 | 0 | 0 | 0 |
 
-Screens, states, actions and rules together: 116 covered, 2 excluded, 0 unmapped, of 118.
+Screens, states, actions and rules together: 118 covered, 2 excluded, 0 unmapped, of 120.
 
 ## Screens
 
@@ -147,7 +147,7 @@ Screens, states, actions and rules together: 116 covered, 2 excluded, 0 unmapped
 | RUL-31 | The letterhead comes from the template and is not edited per permit | R61 (Step ② Finalize the letter) |  |
 | RUL-32 | Steps ② and ③ always show the same letter | R49 (Step ② Finalize the letter) |  |
 | RUL-33 | The Authorized collection section prints only when at least one specimen is authorized | R65 (Step ② Finalize the letter) |  |
-| RUL-34 | Approval freezes the letter with the approval date and approving user, moves the permit to Out for signature, and locks … | R69, R70 (Step ③ Review & send) |  |
+| RUL-34 | Approval freezes the letter with the approval date and approving user, moves the permit to Out for signature, and locks … | R69 (Step ③ Review & send) |  |
 | RUL-35 | Unfinished supporting reviews warn at approval but never block it | R68 (Step ③ Review & send) |  |
 | RUL-36 | Completing a supporting review changes no status, survives a researcher resubmit, and is cleared only by that … | R48 (Complete supporting review dialog) |  |
 | RUL-37 | Issues can be flagged by any assigned reviewer, only while the permit is Under review | R28 (Step ① Application record, Form tab) |  |
@@ -157,9 +157,11 @@ Screens, states, actions and rules together: 116 covered, 2 excluded, 0 unmapped
 | RUL-41 | Every programmatic scroll honors reduced motion; after a row is removed, focus returns to the same position in the list | R6 (whole feature) |  |
 | RUL-42 | Request changes and Reject permit are offered to the lead in the wizard footer on every step, and open the dialogs the … | R12 (Review wizard frame) |  |
 | RUL-43 | Every change saves when it is made; the lead sees "Saving…" then "Saved"; a failed save keeps the change on screen … | R2, R3 (whole feature) |  |
-| RUL-44 | A second save of an item someone else just changed is refused, naming who changed it | R4 (whole feature) |  |
+| RUL-44 | When two reviewers change the same item, the last save wins | R4 (whole feature) |  |
 | RUL-45 | The lead's changes are recorded with who and when; the researcher never sees the analyst's name | R5 (whole feature) |  |
 | RUL-46 | Text fields have a maximum length | R7 (whole feature) |  |
+| RUL-47 | The lead sets the date printed on the letter; it starts as today | R70 (Step ② Finalize the letter) |  |
+| RUL-48 | A value the lead edits in the wizard follows the same rules as the same field on the application form (functionally the … | R72 (whole feature) |  |
 
 ## Objects
 
@@ -197,54 +199,22 @@ Screens, states, actions and rules together: 116 covered, 2 excluded, 0 unmapped
 
 | # | Screen | Prototype status | Release | Requirements |
 |---|---|---|---|---|
-| | Whole feature | | | R1 … R7 (7) |
+| | Whole feature | | | R1 … R72 (8) |
 | 01 | Review wizard frame | Done | first | R8 … R16 (9) |
-| 02 | Step ① Application record, Form tab | In progress | first | R17 … R30 (14) |
+| 02 | Step ① Application record, Form tab | Done | first | R17 … R30 (14) |
 | 03 | Step ① Application record, Documents tab | Done | first | R31, R32, R33 |
 | 04 | Step ① Special conditions tab | Done | first | R34 … R41 (8) |
 | 05 | Step ① Comments tab | Done | first | R42, R43, R44 |
 | 06 | Complete supporting review dialog | Done | first | R45 … R48 (4) |
-| 07 | Step ② Finalize the letter | Done | first | R49 … R65 (17) |
-| 08 | Step ③ Review & send | Done | first | R66 … R71 (6) |
-| | **8 screens** | | | 71 |
+| 07 | Step ② Finalize the letter | Done | first | R49 … R65 (18) |
+| 08 | Step ③ Review & send | Done | first | R66 … R71 (5) |
+| | **8 screens** | | | 72 |
 
 Counts are signals, not limits: how the work is sized and ordered is the build team's.
 
 ## Findings
 
-- **the epic still has a 'Built on proposals awaiting validation' line: it is not exported** (1)
-- **requirement still tagged inferred or proposed: not validated, so the epic is not exported** (16)
-  - R3 (proposed (Q-9))
-  - R4 (proposed (Q-8))
-  - R5 (proposed (Q-14))
-  - R26 (decided, not built; proposed (Q-13))
-  - R27 (shown; proposed (Q-23))
-  - R38 (decided; proposed (Q-23))
-  - R50 (decided; proposed (Q-10))
-  - R51 (decided; proposed (Q-10))
-  - R54 (shown; proposed (Q-21))
-  - R55 (decided; proposed (Q-22))
-  - R59 (decided; proposed (Q-11))
-  - R62 (proposed (Q-17))
-  - R66 (decided; proposed (Q-18))
-  - R68 (decided; proposed (Q-12))
-  - R69 (decided; proposed (Q-12))
-  - R70 (proposed (Q-16))
-- **requirement names an open question the epic's Open questions does not list** (14)
-  - R3: Q-9
-  - R4: Q-8
-  - R5: Q-14
-  - R26: Q-13
-  - R27: Q-23
-  - R38: Q-23
-  - R54: Q-21
-  - R55: Q-22
-  - R59: Q-11
-  - R62: Q-17
-  - R66: Q-18
-  - R68: Q-12
-  - R69: Q-12
-  - R70: Q-16
+Nothing.
 
 ## Accepted by the user
 

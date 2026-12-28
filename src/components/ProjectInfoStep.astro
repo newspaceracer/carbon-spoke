@@ -89,7 +89,7 @@ const d = project.dates;
         <cds-date-picker-input kind="to" label-text="Project end date (required)" placeholder="mm/dd/yyyy"></cds-date-picker-input>
       </cds-date-picker>
 
-      <cds-date-picker value={`${d.permitStart}/${d.permitEnd}`}>
+      <cds-date-picker id="permit-requested-dates" value={`${d.permitStart}/${d.permitEnd}`} data-start={d.permitStart} data-end={d.permitEnd}>
         <cds-date-picker-input kind="from" label-text="Permit requested start date (required)" placeholder="mm/dd/yyyy"></cds-date-picker-input>
         <cds-date-picker-input kind="to" label-text="Permit requested end date (required)" placeholder="mm/dd/yyyy"></cds-date-picker-input>
       </cds-date-picker>
@@ -148,6 +148,7 @@ const d = project.dates;
   import { seedOccurrences } from '../data/application';
   import { wireUpload } from '../lib/file-upload';
   import type { FieldOccurrence } from '../data/application';
+  import { checkPermitWindow, flagDate } from '../lib/permit-date-rules';
   import { flagField, focusTargetAfterRemove, parseUsDate } from '../lib/form-feedback';
   // Registers the <sc-rich-text> custom element (Tiptap in Carbon chrome) used
   // for the Project purpose and Anticipated benefits fields above.
@@ -156,6 +157,27 @@ const d = project.dates;
   // Non-generic on purpose: a generic arrow (`<T extends …>`) is misread as JSX by
   // Vite's esbuild dependency scanner and breaks `astro dev`. Callers cast as needed.
   const $ = (id: string): any => document.getElementById(id);
+
+  // ── Requested permit dates: the permit-window rules ─────────────────────
+  // The same rules the review wizard applies to the authorized window
+  // (lib/permit-date-rules): a date that breaks one is flagged at the field.
+  const requested = $('permit-requested-dates');
+  if (requested) {
+    const from = requested.querySelector('cds-date-picker-input[kind="from"]');
+    const to = requested.querySelector('cds-date-picker-input[kind="to"]');
+    const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    let start: string = requested.dataset.start;
+    let end: string = requested.dataset.end;
+    requested.addEventListener('cds-date-picker-changed', (e: any) => {
+      const dates: Date[] = e.detail?.selectedDates || [];
+      const s0 = dates[0] ? iso(dates[0]) : start;
+      const e0 = dates[1] ? iso(dates[1]) : end;
+      flagDate(from, ''); flagDate(to, '');
+      const broken = checkPermitWindow(s0, e0, start);
+      if (broken) { flagDate(broken.field === 'from' ? from : to, broken.message); return; }
+      start = s0; end = e0;
+    });
+  }
 
   // ── Field investigation occurrences roster ──────────────────────────────
   // Same pattern as step 1's Additional participants, but the "form" is an inline

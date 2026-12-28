@@ -22,6 +22,7 @@
 // Templates: {field} or {field|date} (ISO → "Jul 22, 2026") or {field|dash} ("" → "—").
 
 import { initials } from './avatar';
+import { flagField } from './form-feedback';
 
 // Controls mirror the APPLICATION's own input patterns (ProjectInfoStep etc.), so an
 // item is edited the same way it was entered:
@@ -45,6 +46,8 @@ export interface EditField {
   helper?: string;
   /** text: maximum length, shown as a character counter (cds-text-input max-count). */
   maxCount?: number;
+  /** text: the value can't be saved empty; this message shows at the field. */
+  required?: string;
   /** Only show this control while another field is truthy ("field") or falsy ("!field"). */
   showIf?: string;
   /** daterange: the two value fields it reads/writes, and their input labels. */
@@ -371,6 +374,7 @@ export function initRecordEdit() {
     const next: Values = {};
     for (const f of spec.fields) {
       const el = fieldsHost.querySelector<any>(`[data-field-name="${f.name}"]`);
+      if (f.required && el && !String(el.value ?? '').trim()) { flagField(el, f.required); return; }
       if (f.type === 'daterange') {
         const s = f.startName || 'start';
         const e = f.endName || 'end';

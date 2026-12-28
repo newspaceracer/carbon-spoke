@@ -18,6 +18,7 @@
 // all live in this component's own client script block. Wizard step navigation
 // lives on the page.
 import PermitSection from './PermitSection.astro';
+import SpecimenDialog from './SpecimenDialog.astro';
 import { dataCollection, seedSpecimens } from '../data/application';
 import { MAX_FILE_SIZE } from '../lib/file-upload';
 
@@ -192,36 +193,15 @@ const cur = dc.curation;
   </PermitSection>
 </div>
 
-<!-- Add-specimen dialog — same construction as the Add-participant modal: Add
+<!-- Add-specimen dialog: the shared one the review wizard also renders. Add
      appends a row and clears the form so several can be entered in a batch. -->
-<cds-modal id="specimen-modal" size="md">
-  <cds-modal-header>
-    <cds-modal-close-button></cds-modal-close-button>
-    <cds-modal-label>Specimen collection</cds-modal-label>
-    <cds-modal-heading>Add specimen</cds-modal-heading>
-  </cds-modal-header>
-  <cds-modal-body>
-    <div class="field-grid">
-      <div class="field-grid__wide">
-        <cds-text-input id="ns-species" label="Species (required)" autocomplete="off" data-modal-primary-focus></cds-text-input>
-      </div>
-      <cds-text-input id="ns-quantity" label="Quantity (required)" autocomplete="off"></cds-text-input>
-      <cds-text-input id="ns-size" label="Size (required)" autocomplete="off"></cds-text-input>
-      <div class="field-grid__wide">
-        <cds-text-input id="ns-condition" label="Condition (required)" autocomplete="off"></cds-text-input>
-      </div>
-    </div>
-  </cds-modal-body>
-  <cds-modal-footer>
-    <cds-modal-footer-button kind="secondary" data-modal-close>Done</cds-modal-footer-button>
-    <cds-modal-footer-button kind="primary" id="ns-add">Add specimen</cds-modal-footer-button>
-  </cds-modal-footer>
-</cds-modal>
+<SpecimenDialog label="Specimen collection" heading="Add specimen" primaryId="ns-add" closeLabel="Done" />
 
 <script>
   import { wireUpload } from '../lib/file-upload';
   import { flagField, submitOnEnter, focusTargetAfterRemove } from '../lib/form-feedback';
   import { seedSpecimens } from '../data/application';
+  import { readSpecimen, fillSpecimen } from '../lib/specimen-fields';
   import type { SpecimenType } from '../data/application';
 
   // Non-generic on purpose: a generic arrow (`<T extends …>`) is misread as JSX by
@@ -314,23 +294,13 @@ const cur = dc.curation;
     if (modal) modal.open = true;
   });
 
-  const nsIds = ['ns-species', 'ns-quantity', 'ns-size', 'ns-condition'];
-  const clearModal = () => nsIds.forEach((id) => { const el = $(id); if (el) el.value = ''; });
-
   const addSpecimen = () => {
-    const val = (id: string) => ($(id)?.value ?? '').toString().trim();
-    const species = val('ns-species');
-    const quantity = val('ns-quantity');
-    const size = val('ns-size');
-    const condition = val('ns-condition');
-    // Every specimen field is required; flag the first empty one so no partial
-    // row is added.
-    if (!species) return flagField($('ns-species'), 'Enter a species');
-    if (!quantity) return flagField($('ns-quantity'), 'Enter a quantity');
-    if (!size) return flagField($('ns-size'), 'Enter a size');
-    if (!condition) return flagField($('ns-condition'), 'Enter a condition');
-    addRow({ species, quantity, size, condition });
-    clearModal();
+    // Every specimen field is required; the first empty one is flagged so no
+    // partial row is added (shared rule, lib/specimen-fields).
+    const entry = readSpecimen();
+    if (!entry) return;
+    addRow(entry);
+    fillSpecimen(null);
     $('ns-species')?.focus(); // ready for the next in the batch
   };
   $('ns-add')?.addEventListener('click', addSpecimen);

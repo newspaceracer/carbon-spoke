@@ -79,3 +79,19 @@ export function showToast(title: string, subtitle = '', kind: ToastKind = 'succe
   window.setTimeout(() => t.remove(), 6600);
   return t;
 }
+
+// A toast for the NEXT page — queued before a navigation, shown once on arrival
+// (PermitHeader flushes it, so it lands on the permit detail and the review wizard).
+const QUEUE_KEY = 'app-toast-queued';
+export function queueToast(title: string, subtitle = '', kind: ToastKind = 'info'): void {
+  try { sessionStorage.setItem(QUEUE_KEY, JSON.stringify({ title, subtitle, kind })); } catch {}
+}
+export function flushQueuedToast(): void {
+  try {
+    const raw = sessionStorage.getItem(QUEUE_KEY);
+    if (!raw) return;
+    sessionStorage.removeItem(QUEUE_KEY);
+    const t = JSON.parse(raw);
+    showToast(t.title, t.subtitle, t.kind);
+  } catch {}
+}

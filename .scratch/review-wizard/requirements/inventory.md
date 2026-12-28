@@ -187,9 +187,11 @@ Shared files read (not watched):
 | RUL-41 | Every programmatic scroll honors reduced motion; after a row is removed, focus returns to the same position in the list | fl:875-900 | decided (uir S1) |
 | RUL-42 | Request changes and Reject permit are offered to the lead in the wizard footer on every step, and open the dialogs the permit header owns | interview 2026-12-27, Q-1 | decided |
 | RUL-43 | Every change saves when it is made; the lead sees "Saving…" then "Saved"; a failed save keeps the change on screen (failure: proposed, Q-9) | fl:3192-3218 | shown; open: Q-9 |
-| RUL-44 | A second save of an item someone else just changed is refused, naming who changed it | Q-8 | proposed; open: Q-8 |
-| RUL-45 | The lead's changes are recorded with who and when; the researcher never sees the analyst's name | Q-14 | proposed; open: Q-14 |
+| RUL-44 | When two reviewers change the same item, the last save wins | Q-8 | decided (interview 2026-12-27, Q-8) |
+| RUL-45 | The lead's changes are recorded with who and when; the researcher never sees the analyst's name | Q-14 | decided (interview 2026-12-27, Q-14) |
 | RUL-46 | Text fields have a maximum length | Q-15 | inferred; open: Q-15 |
+| RUL-47 | The lead sets the date printed on the letter; it starts as today | interview 2026-12-27, Q-16; fl: Letter date field | decided |
+| RUL-48 | A value the lead edits in the wizard follows the same rules as the same field on the application form (functionally the same; the control may differ) | user, 2026-12-27; SpecimenDialog.astro, lib/specimen-fields.ts | decided |
 
 ## Prototype artifacts (not requirements)
 
@@ -285,22 +287,14 @@ Filed in `.scratch/open-questions.md` as Q-8 to Q-22: two people editing at once
 | 2026-12-27 | Q-4 Editable record items | Title, category, parks, specimens only |
 | 2026-12-27 | Q-5 Two-signature flow | Gone; matrix §3, §5.3, §8.2 stale |
 | 2026-12-27 | Q-6 Anchored comments | Later |
+| 2026-12-27 | Q-8 to Q-14, Q-16 to Q-18, Q-21 to Q-23 | Validated in one pass; see the open-questions file. Changed from the proposal: Q-8 (last save wins), Q-10 (four date rules), Q-14 (existing logging), Q-16 (lead picks the letter date) |
 | 2026-12-27 | Q-7 Replies, markers and highlights, Hide working panel | All later: ACN-19, ACN-20, ACN-32, STA-8, STA-10, STA-13 |
 
 ## Open questions
 
 IDs only; the questions live in the open-questions file.
 
-- Q-8 — ACN-6, ACN-16, ACN-17, ACN-24
-- Q-9 — STA-6
-- Q-10 — ACN-22
-- Q-11, Q-12 — RUL-26, ACN-31
-- Q-13 — RUL-10, RUL-11
-- Q-14 — ACN-6
-- Q-15 — ACN-12, ACN-18, ACN-29
-- Q-16 — RUL-34
-- Q-17 — SCR-12
-- Q-18 — SCR-15
+- Q-15 — RUL-46
 - Q-19 — RUL-10
-- Q-20, Q-21, Q-22 — RUL-22, ACN-25
+- Q-20 — RUL-22
 

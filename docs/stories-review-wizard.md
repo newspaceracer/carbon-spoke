@@ -28,9 +28,7 @@ cross-referenced here:
 - Annual report due-date admin setting → [`stories-templates-and-defaults.md`](stories-templates-and-defaults.md) Story 9
 
 Each story names the epic requirements it covers (**Epic requirements**, R-numbers
-in `.scratch/review-wizard/requirements/epic.md`). Requirements the epic still marks
-as proposed (R3–R5, R26, and the proposed parts of R27, R38, R50, R51, R54, R55, R59,
-R62, R66, R68–R70) are not written into these stories until they are confirmed. The
+in `.scratch/review-wizard/requirements/epic.md`). The
 Documents tab (R31–R33) and the Comments tab (R42–R43) are covered by the stories
 linked above. R29, R30 and R44 are a later release.
 
@@ -62,7 +60,7 @@ viewer's permit-role.
 Reviewer, District Assistant Technical Reviewer (each as RA, SA, or Not assigned),
 Researcher
 
-**Epic requirements:** R1, R8–R16
+**Epic requirements:** R1, R3–R5, R8–R16
 
 **Out of scope:** Start review itself and the permit header's action model (see
 `stories-permit-detail-page.md` Story 2). The Request changes and Reject permit
@@ -115,6 +113,10 @@ dialogs themselves: this story only adds a second way to open them.
   analyst always opens on step ①.
 - Moving between steps changes no status, permit-role, record type, or district
   span.
+- When two reviewers change the same item, the later save replaces the earlier
+  one. No warning is shown.
+- Changes the lead makes are recorded the way the system already records changes
+  to a permit. The wizard adds no new kind of log.
 
 **Edge cases & constraints**
 - When a step changes, the page scrolls to the top and focus moves to the step
@@ -166,7 +168,7 @@ from the submission. Only the details the permit carries can be edited.
 **Roles affected:** System Admin, Responsible analyst, Supporting analyst (any
 eligible reviewer role), Researcher (receives issues)
 
-**Epic requirements:** R2, R17–R25, R27, R28
+**Epic requirements:** R2, R3, R17–R28, R72
 
 **Out of scope:** The Documents tab (`stories-document-viewer.md`). Sending issues
 to the researcher, which happens through the header's **Request changes** (see
@@ -194,15 +196,24 @@ Story 3.
 - The RA edits a field. The change saves automatically. The save indicator shows
   "Saving…", then "Saved", and a **Changes saved** toast confirms each burst of
   edits.
+- If a save fails, the indicator reads "Couldn't save" with a way to try again.
+  The change stays on screen and no success toast shows.
 - Each Research team person card has a **View CV** button. It opens that person's
   CV in the Documents tab.
-- **Add a specimen type** opens a dialog with **Species**, **Quantity**,
-  **Portion**, and **Condition**. Saving adds a row. Editing a row opens the same
-  dialog prefilled.
+- The four editable items follow the application form's rules for the same
+  fields: the same accepted values, required fields, limits, and messages. The
+  wizard adds no rule and relaxes none. The control itself may differ.
+- **Add specimen** opens a dialog with **Species**, **Quantity**, **Size**, and
+  **Condition**, all required as on the application form. An empty field shows
+  the form's message (e.g. "Enter a species") and nothing is saved. Saving adds a
+  row. Editing a row opens the same dialog prefilled.
 
 **State & status transitions**
 - Edits to authorized parks update the permit's district span right away. Two or
   more districts make it **Multi-district**, one makes it **Single-district**.
+- After the outgoing RA confirms a span flip, their page reloads into what they
+  may now see: the Supporting analyst view of step ① if they belong to a district
+  still on the permit, or the permit detail page with a notice if they don't.
 - If the span flips, the RA is reassigned to an eligible reviewer. Single-district
   → a District Lead Technical Reviewer becomes RA. Multi-district → an HQ Technical
   Reviewer becomes RA.
@@ -397,7 +408,7 @@ Director) comes from the template and isn't edited per permit.
 
 **Roles affected:** System Admin, Responsible analyst
 
-**Epic requirements:** R49–R52, R60, R61, R63–R65 (district contacts, R53–R59, are
+**Epic requirements:** R49–R52, R60–R65, R70, R72 (district contacts, R53–R59, are
 in `stories-final-letter-district-contacts.md`)
 
 **Out of scope:** District contacts (`stories-final-letter-district-contacts.md`).
@@ -424,11 +435,16 @@ Story 9). Who appears in the signer list (admin-managed).
 - **Finalize letter** advances to step ③.
 
 **UI & field details**
+- **Letter date**: a single **Date on the letter**, hint "Defaults to today." The
+  lead can change it. It prints at the top of the letter.
 - **Permit window**: a date range with **Permit start** and **Permit end**
-  (mm/dd/yyyy), prefilled from the requested dates.
+  (mm/dd/yyyy), prefilled from the requested dates. The application form's rules
+  for requested dates apply here too. In addition: the end is on or after the
+  start, the start isn't in the past, and the window is at most 12 months. A date
+  that breaks a rule shows a message at the field and isn't saved.
 - **Annual report due**: a single **Due date**, hint "Defaults to 30 days after the
   permit ends." It follows the end date until the RA picks a date. After that, the
-  RA's date is kept.
+  RA's date is kept. It can't be earlier than the permit end.
 - **Authorized parks**: a filterable **Add parks** multi-select ("Search by park or
   district name") over every park, plus a **Park | District** table with a remove
   action per row. Empty state: "No parks authorized yet — add one above." Hint:
@@ -449,6 +465,7 @@ Story 9). Who appears in the signer list (admin-managed).
   markup and attributes are stripped.
 - A paragraph that hasn't been edited keeps tracking live values (dates, permit
   type, project title, report due).
+- **Finalize letter** is blocked while no park is authorized at all.
 - **Finalize letter** is blocked while any district with authorized parks has no
   contact. A warning toast reads "Add a contact for [District]" / "Every district
   with authorized parks needs a contact on the letter." The page scrolls to that
@@ -522,11 +539,14 @@ not yet ticketed).
 - If any Supporting analyst on the analysis team hasn't completed their review, a
   low-contrast warning appears in the modal. Title: "[N] review(s) not complete".
   Subtitle: their names, comma-separated. It warns but doesn't block.
+- If any district-contact change requests are still unanswered, the modal also
+  warns how many. It doesn't block. On approval, unanswered requests close as
+  declined.
 
 **State & status transitions**
 - Status: **Under review → Out for signature**.
-- The letter is frozen exactly as shown, with the approval date and the approving
-  user. The permit detail's letter tab shows this frozen copy. It never re-derives
+- The letter is frozen exactly as shown, including the letter date the RA set,
+  and the approval date and approving user are recorded. The permit detail's letter tab shows this frozen copy. It never re-derives
   from later data.
 - The district contact set locks.
 - The wizard closes to everyone, the RA and System Admin included (Story 1). The
@@ -543,7 +563,8 @@ not yet ticketed).
   **EM-C** when the permit becomes Active.
 
 **Edge cases & constraints**
-- Approval is blocked while any district with authorized parks has no contact.
+- Approval is blocked while no park is authorized, or while any district with
+  authorized parks has no contact.
   The same toast and redirect as Story 5 apply.
 
 ---

@@ -464,7 +464,8 @@ const rosterSections = [
   import { activeUser } from '../data/user';
   import '../styles/review-notes.css';
   import { sendEmail } from '../lib/notifications';
-  import { showToast } from '../lib/toast';
+  import { showToast, flushQueuedToast } from '../lib/toast';
+  flushQueuedToast(); // a notice carried over from the page the viewer just left
   import { withBase } from '../lib/base';
   import { reportState, priorReport, renewalHoldKey, REPORT_EVENT } from '../lib/final-report';
   import { downloadSignedLetter, downloadUnsignedLetter } from '../lib/letter-download';
