@@ -854,6 +854,7 @@ const letterData = {
   import { checkPermitWindow, flagDate } from '../lib/permit-date-rules';
   import { DEFAULT_LETTER_SIGNER_KEY } from '../data/letter-signers';
   import { initials } from '../lib/avatar';
+  import { sendEmail } from '../lib/notifications';
     import { onRecordEdit, setRecordValues } from '../lib/record-edit';
     import { anchorFromSelection, findAnchor, paintHighlight, paintLayered, type TextAnchor } from '../lib/text-anchors';
     import { renderMentionText, wireMentionTypeahead, type MentionUser } from '../lib/comment-mentions';
@@ -2360,6 +2361,19 @@ const letterData = {
       // Sending sets status 'Out for signature', which is exactly what locks the
       // contact set (see isContactsLocked) — no separate lock flag needed.
       localStorage.setItem(statusKey, 'Out for signature');
+      // Status-change email (EM-I) to the Responsible analyst and every Supporting
+      // analyst on the team (epic R71). sendEmail honours each profile's opt-out;
+      // the researcher hears nothing until the permit is Active.
+      const firstName = (n: string) => n.replace(/^(Dr\.?|Prof\.?)\s+/i, '').split(/\s+/)[0];
+      document.querySelectorAll<HTMLElement>('.review-row:not([data-staged])').forEach((row) => {
+        const name = row.querySelector('.review-row__name')?.textContent?.trim();
+        if (!name) return;
+        sendEmail('EM-I', {
+          'First name': firstName(name), 'Permit #': permitId, 'Project title': state.fields.projectTitle,
+          'Status': 'Out for signature',
+          'Responsible analyst / Supporting analyst': row.dataset.lead === 'true' ? 'Responsible analyst' : 'Supporting analyst',
+        }, name);
+      });
       window.location.href = data.permitUrl;
     });
 
