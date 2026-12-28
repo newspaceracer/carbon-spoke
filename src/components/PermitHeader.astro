@@ -459,7 +459,7 @@ const rosterSections = [
 
 <script>
   import { readIdentity } from '../lib/maintenance';
-  import { readPermitRole } from '../lib/permissions';
+  import { readPermitRole, actsAsResponsible } from '../lib/permissions';
   import { reviewStore, returnToResearcher, RECORD_SECTIONS } from '../lib/review-thread';
   import { activeUser } from '../data/user';
   import '../styles/review-notes.css';
@@ -495,7 +495,7 @@ const rosterSections = [
   // (Story 5 refines) and the signed-letter upload that activates the permit.
   const gateIdentity = readIdentity();
   const gatePermitType = banner?.dataset.permitType;
-  const startAllowed = gateIdentity === 'admin' || readPermitRole(permitId) === 'responsible';
+  const startAllowed = actsAsResponsible(gateIdentity, permitId, gatePermitType);
   const STAFF = ['admin', 'hq-technical', 'district-lead', 'district-assistant'];
 
   const STATUS_KIND: Record<string, string> = {
@@ -713,6 +713,11 @@ const rosterSections = [
     else if (inFinalize) document.dispatchEvent(new CustomEvent('permit:approve'));
     else if (letterUrl) window.location.href = letterUrl;
   });
+  // The wizard footer mirrors the decision menu; its buttons fire these events.
+  if (inFinalize && startAllowed) {
+    document.addEventListener('permit:request-changes', () => openRequestChanges());
+    document.addEventListener('permit:reject', () => { rejectModal.open = true; });
+  }
 
   // Supporting analyst: Review application enters the wizard; Complete review marks
   // them done on the analysis team (who + when), Reopen review undoes it. Under

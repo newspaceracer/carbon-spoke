@@ -95,6 +95,16 @@ export function readPermitRole(permitId: string): PermitRole {
   return 'none';
 }
 
+/** Does the active identity act as this permit's Responsible analyst? System Admin
+ *  always does (super-user); anyone else needs the 'responsible' permit-role AND
+ *  eligibility for it on this permit type (§2) — so a stale role left over from an
+ *  identity switch never unlocks RA-only actions like Start review. */
+export function actsAsResponsible(identity: Identity, permitId: string, type?: string): boolean {
+  if (identity === 'admin') return true;
+  const t: PermitType = type === 'multi' ? 'multi' : 'single';
+  return readPermitRole(permitId) === 'responsible' && canBeResponsible(identity, t);
+}
+
 export function writePermitRole(permitId: string, role: PermitRole): void {
   try {
     localStorage.setItem(permitRoleKey(permitId), role);

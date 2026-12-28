@@ -123,7 +123,7 @@ const cityStateZip = firstComma > -1 ? addr.slice(firstComma + 1).trim() : '';
 const pages = [
   { id: 'review', label: 'Review & conditions', secondaryLabel: 'Check the application, set the conditions' },
   { id: 'letter', label: 'Finalize the letter', secondaryLabel: 'Confirm what prints, review the letter' },
-  { id: 'package', label: 'Review & send', secondaryLabel: 'The full package, then send for signature' },
+  { id: 'package', label: 'Review & send', secondaryLabel: 'The full package, then approve the permit' },
 ];
 
 // ── District contacts on the letter ─────────────────────────────────────────
@@ -367,6 +367,7 @@ const letterData = {
       analysisTeam={permit.overview.analysisTeam}
       directory={userDirectory}
       context="finalize"
+      permitType={isMultiDistrict ? 'multi' : 'single'}
     >
       <cds-breadcrumb slot="breadcrumb" no-trailing-slash>
         <cds-breadcrumb-item><cds-breadcrumb-link href={withBase('/permits')}>Permits</cds-breadcrumb-link></cds-breadcrumb-item>
@@ -619,14 +620,7 @@ const letterData = {
              step ①.) The lead's Finalize letter locks the set. -->
         <div class="field-group">
           <h3 class="field-group__title t-heading-compact-01">District contacts</h3>
-          <p class="field-hint t-label-01">These print on the letter's contact list. Each district lead is the primary contact; park contacts attach automatically.</p>
-          <cds-inline-notification
-            id="contacts-locked-note"
-            kind="info" low-contrast hide-close-button
-            title="Contacts locked"
-            subtitle="The letter has been finalized. The contact set is fixed and prints as shown."
-            hidden
-          ></cds-inline-notification>
+          <p class="field-hint t-label-01">These print on the letter's contact list. Each contact covers all parks or specific parks.</p>
           <div id="contacts-input" class="contacts-input"></div>
         </div>
 
@@ -686,6 +680,12 @@ const letterData = {
         <cds-button id="wiz-back" kind="secondary" size="lg" hidden>Back</cds-button>
         <cds-button kind="ghost" size="lg" href={withBase('/permit')}>Cancel</cds-button>
         <div class="wiz-actions__spacer"></div>
+        <!-- The header's decision menu (Request changes / Reject permit), mirrored
+             here for the lead so every outcome sits beside the primary CTA. Hidden
+             (inline display — cds-button sets :host display) until the script
+             confirms the viewer is the lead. -->
+        <cds-button id="wiz-reject" kind="danger-tertiary" size="lg" style="display:none">Reject permit</cds-button>
+        <cds-button id="wiz-request" kind="secondary" size="lg" style="display:none">Request changes</cds-button>
         <cds-button id="wiz-next" size="lg">Finalize review</cds-button>
       </div>
     </footer>
@@ -695,19 +695,19 @@ const letterData = {
     <cds-modal-header>
       <cds-modal-close-button></cds-modal-close-button>
       <cds-modal-label>Permit {permit.id}</cds-modal-label>
-      <cds-modal-heading>Send this letter for signature?</cds-modal-heading>
+      <cds-modal-heading>Approve this permit?</cds-modal-heading>
     </cds-modal-header>
     <cds-modal-body>
       <p class="t-body-01 send-lead">
         The letter locks and the permit moves to <strong>Out for signature</strong>.
-        Then download the letter, get it signed, and upload the signed copy.
+        Next, download the letter, get it signed, and upload the signed copy.
       </p>
       <!-- Unfinished supporting reviews warn but never block the Responsible analyst. -->
       <cds-inline-notification id="send-open-reviews" kind="warning" low-contrast hide-close-button style="display: none"></cds-inline-notification>
     </cds-modal-body>
     <cds-modal-footer>
       <cds-modal-footer-button kind="secondary" data-modal-close>Keep editing</cds-modal-footer-button>
-      <cds-modal-footer-button kind="primary" id="send-confirm" data-modal-close>Send for signature</cds-modal-footer-button>
+      <cds-modal-footer-button kind="primary" id="send-confirm" data-modal-close>Approve permit</cds-modal-footer-button>
     </cds-modal-footer>
   </cds-modal>
 
@@ -848,7 +848,7 @@ const letterData = {
       type PermitCondition,
     } from '../data/conditions';
     import { readIdentity } from '../lib/maintenance';
-    import { readPermitRole } from '../lib/permissions';
+    import { readPermitRole, actsAsResponsible, normalizeStatus } from '../lib/permissions';
     import { actorEmail, markReviewComplete, notifyResponsibleAgent } from '../lib/review-complete';
     import { showToast } from '../lib/toast';
     import { onRecordEdit, setRecordValues } from '../lib/record-edit';
@@ -966,13 +966,19 @@ const letterData = {
     const wizIdentity = readIdentity();
     const wizRole = readPermitRole(permitId);
     const isAdmin = wizIdentity === 'admin';
-    const isRA = wizRole === 'responsible';
+    // Same gate as the header (role AND eligibility for this permit type), so a stale
+    // role can't show lead-only controls the header won't honor.
+    const isRA = actsAsResponsible(wizIdentity, permitId, document.getElementById('permit-banner')?.dataset.permitType);
     const isSA = wizRole === 'supporting';
     const isLead = isRA || isAdmin;        // drives finalize/send + form/team editing
     const canAccess = isLead || isSA;      // assigned-reviewer access to the wizard
     const canEditForm = isLead;            // §5.3: form update = RA/Admin only
     const canEditTeam = isLead;            // §5.3: supporting-agents roster = RA/Admin
-    if (permitId && (!localStorage.getItem(reviewStartedKey) || !canAccess)) {
+    // Open only while the permit is Under review (epic R8): once it is approved,
+    // returned or rejected, the wizard closes to everyone.
+    const storedStatus = localStorage.getItem(statusKey);
+    const underReview = !storedStatus || normalizeStatus(storedStatus) === 'under-review';
+    if (permitId && (!localStorage.getItem(reviewStartedKey) || !canAccess || !underReview)) {
       window.location.replace(data.permitUrl);
     }
     // The acting person + the district they belong to — the lead edits contacts for
@@ -1254,6 +1260,15 @@ const letterData = {
       localStorage.setItem(teamKey, JSON.stringify({ removed: [...removed], added: added2 }));
     };
 
+    // Who the system makes Responsible analyst on a type flip. Picked when the change
+    // is PROPOSED, so the confirmation can name them; the commit reuses the pick.
+    const pickNewRA = (afterLive: typeof districts, nowMulti: boolean): { name: string } | null => {
+      if (!nowMulti) return directory.find((u) => u.accountRole === 'district-lead' && u.district === afterLive[0]?.key) ?? null;
+      const hqs = directory.filter((u) => u.accountRole === 'hq-technical');
+      return hqs.length ? hqs[Math.floor(Math.random() * hqs.length)] : null; // prototype tiebreak
+    };
+    let pendingRA: { name: string } | null = null;
+
     const reassignOnFlip = (beforeLive: typeof districts, afterLive: typeof districts) => {
       const dropped = beforeLive.filter((b) => !afterLive.some((a) => a.key === b.key)).map((d) => d.name);
       if (dropped.length) pruneDroppedSAs(dropped);
@@ -1261,16 +1276,8 @@ const letterData = {
       const wasMulti = beforeLive.length >= 2, nowMulti = afterLive.length >= 2;
       if (wasMulti === nowMulti) return; // no type flip → no RA reassignment
 
-      let newRA: { name: string } | null = null;
-      if (wasMulti && !nowMulti) {
-        // multi → single: the remaining district's Lead (its key IS the directory id).
-        const remaining = afterLive[0];
-        newRA = directory.find((u) => u.accountRole === 'district-lead' && u.district === remaining?.key) ?? null;
-      } else {
-        // single → multi: a random eligible HQ reviewer (prototype tiebreak).
-        const hqs = directory.filter((u) => u.accountRole === 'hq-technical');
-        newRA = hqs.length ? hqs[Math.floor(Math.random() * hqs.length)] : null;
-      }
+      const newRA = pendingRA ?? pickNewRA(afterLive, nowMulti);
+      pendingRA = null;
       if (!newRA) return;
 
       localStorage.setItem(`permit-responsible-agent-${permitId}`, newRA.name);
@@ -1333,10 +1340,15 @@ const letterData = {
       if (added.length) {
         msg += `${msg ? ' ' : ''}This adds ${added.join(' and ')} to the permit.`;
       }
-      if (flipToSingle) {
-        msg += ' It changes this to a single-district permit — a District Lead becomes the Responsible analyst (an HQ reviewer can no longer lead it).';
-      } else if (flipToMulti) {
-        msg += ' It changes this to a multi-district permit — an HQ reviewer becomes the Responsible analyst (a District Lead can no longer lead it).';
+      pendingRA = null;
+      if (flipToSingle || flipToMulti) {
+        const afterLive = districts.filter((d) => (grouped[d.name] || []).length > 0);
+        pendingRA = pickNewRA(afterLive, flipToMulti);
+        const who = pendingRA
+          ? `${pendingRA.name} becomes the Responsible analyst.`
+          : `${flipToMulti ? 'An HQ reviewer' : 'A District Lead'} becomes the Responsible analyst.`;
+        msg += ` It changes this to a ${flipToMulti ? 'multi' : 'single'}-district permit. ${who}`;
+        if (wizRole === 'responsible' && !isAdmin) msg += ' You will no longer be the Responsible analyst.';
       } else if (after === 0) {
         msg += ' No districts would remain authorized.';
       }
@@ -1356,7 +1368,7 @@ const letterData = {
     // Any close that ISN'T a confirm (Keep park / X / Esc) reverts the pending
     // change by re-syncing the editors from the unchanged state.
     dropModal?.addEventListener('cds-modal-closed', () => {
-      if (pendingParks) { pendingParks = null; syncParks(); }
+      if (pendingParks) { pendingParks = null; pendingRA = null; syncParks(); }
     });
 
     // Both lists share the add path: read the flat multi-select value, then apply.
@@ -1584,7 +1596,6 @@ const letterData = {
     // modeFor(): lead → 'edit' (applies directly), SA on own district → 'request'
     // (queues), else 'view'. Only the control surface differs.
     const contactsHost = $('contacts-input');
-    const contactsLockedNote = $('contacts-locked-note') as HTMLElement | null;
     const contactsConfirmBody = $('confirm-contacts-body');
 
     const userOptions = (list: ContactOption[]) =>
@@ -1658,7 +1669,6 @@ const letterData = {
       }).join('');
     };
     const renderContactsPanel = () => {
-      if (contactsLockedNote) contactsLockedNote.hidden = !isContactsLocked();
       renderContacts(contactsHost, 'panel');
     };
     const renderConfirmContacts = () => renderContacts(contactsConfirmBody, 'modal');
@@ -1895,6 +1905,9 @@ const letterData = {
     const conditionsEditor = mountConditionsEditor(document.querySelector<HTMLElement>('[data-conditions-editor]')!, {
       // Reader order: a district reviewer's own district first (see orderOwnersForReader).
       owners: orderOwnersForReader(['hq', ...liveDistrictKeys()], me?.district),
+      // The lead edits every owner's section; a Supporting analyst only their own —
+      // their district's, or Headquarters' for a reviewer with no district (epic R36).
+      canEditOwner: (owner) => isLead || owner === (me?.district ?? 'hq'),
       get: () => state.conditions,
       set: (list) => { state.conditions = list; persistConditions(); },
       currentUser: data.currentUser,
@@ -2175,7 +2188,7 @@ const letterData = {
         const total = state.conditions.length;
         const parkCount = Object.values(state.parks).reduce((a, p) => a + p.length, 0);
         const typeLabel = f.permitType === 'single-district' ? 'Single-district permit' : 'Multi-district permit';
-        const districtCount = districts.length;
+        const districtCount = countWithParks(state.parks); // only districts that still have parks
         packageRecap.innerHTML = `
           <div class="issue">
             <div class="issue__ident">
@@ -2282,7 +2295,7 @@ const letterData = {
     const ctaLabel = () => {
       if (current === 0) return isLead ? 'Finalize review' : 'Complete review';
       if (current === 1) return 'Finalize letter';
-      return 'Send for signature';
+      return 'Approve permit';
     };
 
     const render = (scroll = false) => {
@@ -2368,6 +2381,17 @@ const letterData = {
     // wizard step-by-step is exactly what "Finalize letter → Send for signature"
     // means from the header, no separate jump.
     document.addEventListener('permit:approve', advance);
+
+    // Footer copies of the header's decision menu (lead only). They fire the events
+    // PermitHeader listens for, so both open the SAME Request changes / Reject modals.
+    if (isLead) {
+      ([['wiz-request', 'permit:request-changes'], ['wiz-reject', 'permit:reject']] as const).forEach(([id, evt]) => {
+        const btn = $(id);
+        if (!btn) return;
+        btn.style.display = '';
+        btn.addEventListener('click', () => document.dispatchEvent(new CustomEvent(evt)));
+      });
+    }
 
     // ── Comments: the review thread with @-mention tagging, in the Comments tab ──
     // Stored under the SAME key the permit detail page uses (one conversation); new
@@ -3271,6 +3295,15 @@ const letterData = {
     // Applied AFTER the record renders so dynamically-added rows (specimens, parks)
     // are covered. The conditions + comments tabs stay interactive. The record's
     // Expand/Collapse-all toolbar stays live so the assistant can still read.
+    // The lead edits four things on the record — title, category, authorized parks,
+    // specimens (epic R17). Every other Edit control is taken away; the answers stay
+    // readable. (Specimens use their own add / edit / remove controls.)
+    if (canEditForm) {
+      const EDITABLE = new Set(['project-title', 'project-category', 'study-areas']);
+      document.querySelectorAll<HTMLElement>('.step[data-step="0"] [data-record-edit]').forEach((el) => {
+        if (!EDITABLE.has(el.dataset.recordEdit || '')) el.style.display = 'none';
+      });
+    }
     if (!canEditForm) {
       const record = document.querySelector('.step[data-step="0"] .col-main:not(.dock-col)') as HTMLElement | null;
       if (record) {

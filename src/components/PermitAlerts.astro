@@ -27,7 +27,7 @@ import { permit } from '../data/permit';
     delinquencyClearance, clearanceKey, priorReport, REPORT_EVENT,
   } from '../lib/final-report';
   import { readIdentity } from '../lib/maintenance';
-  import { readPermitRole } from '../lib/permissions';
+  import { actsAsResponsible } from '../lib/permissions';
   import { activeUser } from '../data/user';
   import { reviewStore } from '../lib/review-thread';
   import { withBase } from '../lib/base';
@@ -58,7 +58,7 @@ import { permit } from '../data/permit';
       return {
         status,
         viewer: viewer(),
-        canAct: who === 'admin' || readPermitRole(id) === 'responsible',
+        canAct: actsAsResponsible(who, id, document.getElementById('permit-banner')?.dataset.permitType),
         reviewStarted: !!ls(`permit-review-started-${id}`),
         daysLeft: daysUntil(host.dataset.endIso!),
         endLabel: host.dataset.endLabel!,

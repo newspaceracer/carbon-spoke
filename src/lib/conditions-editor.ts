@@ -31,6 +31,8 @@ export interface ConditionsEditorOptions {
   onChange?: () => void;
   /** False → read-only: no add / edit / remove / reorder controls. */
   canEdit?: () => boolean;
+  /** False for an owner → that owner's section is read-only for this viewer. */
+  canEditOwner?: (owner: ConditionOwner) => boolean;
 }
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -56,10 +58,11 @@ export function mountConditionsEditor(root: HTMLElement, opts: ConditionsEditorO
 
   function render() {
     const list = opts.get();
-    const editable = canEdit();
+    const editableAll = canEdit();
     if (tools) tools.style.display = '';
     groupsHost.innerHTML = `<cds-accordion>${opts.owners.map((owner) => {
       const applied = list.filter((c) => c.owner === owner);
+      const editable = editableAll && (opts.canEditOwner?.(owner) ?? true);
       const cards = applied.map((c, i) => `
         <li class="cond">
           <div class="cond__bar">
@@ -203,6 +206,8 @@ export function mountConditionsEditor(root: HTMLElement, opts: ConditionsEditorO
   groupsHost.addEventListener('click', (e) => {
     if (!canEdit()) return;
     const t = e.target as HTMLElement;
+    const group = t.closest?.<HTMLElement>('[data-cond-group]')?.dataset.condGroup as ConditionOwner | undefined;
+    if (group && opts.canEditOwner && !opts.canEditOwner(group)) return;
     const rm = t.closest?.<HTMLElement>('[data-remove-cond]');
     if (rm) { commit(opts.get().filter((c) => c.id !== rm.dataset.removeCond)); return; }
     const mv = t.closest?.<HTMLElement>('[data-move-cond]');

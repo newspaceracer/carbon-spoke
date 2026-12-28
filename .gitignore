@@ -5,3 +5,6 @@ dist/
 *.log
 .env
 .env.*
+
+# prototype-to-epic: the epic draft is a working copy (see docs/agents/requirements.md)
+.scratch/*/requirements/epic.md

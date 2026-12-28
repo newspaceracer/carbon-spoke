@@ -25,7 +25,7 @@ import { activeUser } from '../data/user';
 import { avatarHTML, initials } from './avatar';
 import { showToast } from './toast';
 import { renderMentionText, wireMentionTypeahead, type MentionUser } from './comment-mentions';
-import { sectionAccessor, normalizeStatus, readPermitRole } from './permissions';
+import { sectionAccessor, normalizeStatus, readPermitRole, actsAsResponsible } from './permissions';
 import { sendEmail } from './notifications';
 import {
   reviewStore, RECORD_SECTIONS, sectionTitle, sectionOf, commentKey, todayLabel,
@@ -80,7 +80,7 @@ export function initReviewWorkspace(): void {
   const phase = () => normalizeStatus(status());
   const access = () => sectionAccessor(identity, permitId, root.dataset.permitType, status());
   const inReview = () => phase() === 'under-review';
-  const canStart = () => phase() === 'waiting-for-review' && (identity === 'admin' || readPermitRole(permitId) === 'responsible');
+  const canStart = () => phase() === 'waiting-for-review' && actsAsResponsible(identity, permitId, root.dataset.permitType);
   const canDecide = () => inReview() && access()('approve') === 'update';
   const canFlag = () => reviewMode && inReview() && (canDecide() || readPermitRole(permitId) === 'supporting');
   const canComment = () => reviewMode && isInternal;
