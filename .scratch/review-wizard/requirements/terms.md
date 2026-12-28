@@ -11,6 +11,7 @@ The epic uses these words exactly and does not define them again.
 - **Lead**: the permit's RA, or a System Admin acting on the permit. A reviewer counts as RA only while their role is eligible for the permit's type.
 - **Assigned reviewer**: the lead or an SA on this permit.
 - **Permit type**: Single-district or Multi-district, worked out from the districts that have authorized parks.
+- **Signer**: whoever signs the final permit letter; their name and job title print in its signature block. An HQ signer on a multi-district permit; the district's signer (the district lead by default) on a single-district permit. Nobody signs in the system.
 - **Authorized parks**: the parks the permit will allow, starting from the parks the researcher asked for.
 - **Application record**: the submitted application as the reviewer reads it, in five sections: Project information, Research team, Study areas, Data collection, Additional documents.
 - **Working panel**: the panel beside the record on step ①, with the Special conditions and Comments tabs.

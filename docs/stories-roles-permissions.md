@@ -286,7 +286,7 @@ Under review — see Story 9.
 
 ## Story 6 — Two-signature activation with Out for signature status (SUPERSEDED)
 
-> **Superseded — do not build.** 2026-12-28: there is no DocuSign integration and no second signer. The Responsible analyst approves the permit, downloads the letter, gets it signed by the letter's signer outside the system (through DocuSign, run by hand), and uploads the signed copy; that upload makes the permit Active. See `stories-permit-detail-page.md` and `stories-review-wizard.md` Story 6.
+> **Superseded — do not build.** 2026-12-28: there is no DocuSign integration and no second signer. The Responsible analyst approves the permit, downloads the letter, gets it signed by the letter's signer outside the system (through DocuSign, run by hand), and uploads the signed copy; that upload makes the permit Active. Replaced by `stories-letter-signer.md` Story 4 (retiring the second signer) and `stories-permit-detail-page.md` (signed-letter upload).
 
 **Story Title**
 Add two-signature activation via Out for signature
@@ -368,7 +368,7 @@ in-system.
 
 ## Story 7 — Configure the second signer per permit type (SUPERSEDED)
 
-> **Superseded — do not build.** 2026-12-28: there is no DocuSign integration and no second signer. The Responsible analyst approves the permit, downloads the letter, gets it signed by the letter's signer outside the system (through DocuSign, run by hand), and uploads the signed copy; that upload makes the permit Active.
+> **Superseded — do not build.** 2026-12-28: there is no DocuSign integration and no second signer. The Responsible analyst approves the permit, downloads the letter, gets it signed by the letter's signer outside the system (through DocuSign, run by hand), and uploads the signed copy; that upload makes the permit Active. Replaced by `stories-letter-signer.md` Stories 1 and 2 (the letter's signer for multi- and single-district permits).
 
 **Story Title**
 Configure default second signers for single and multi-district permits

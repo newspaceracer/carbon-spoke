@@ -237,7 +237,9 @@ Reviewer (whoever can administer the district).
 
 **Out of scope:** Who may administer a district and the role-scoped member rules —
 see Story 1. The rule that a district must keep a Technical Reviewer — see Story 2.
-The default-signer picker itself — see `stories-roles-permissions.md` Story 7.
+The signer picker itself — see `stories-letter-signer.md` Story 2 (the district's
+letter signer: the district lead by default, or another member or an external
+person, with a job title).
 
 ---
 
@@ -246,8 +248,8 @@ The default-signer picker itself — see `stories-roles-permissions.md` Story 7.
 **Happy path — instant-apply areas**
 - Adding, editing, or removing a member saves immediately when the member modal (or
   the remove confirmation) is confirmed — no separate save step is required.
-- Setting, changing, or removing the default signer saves immediately when its modal
-  (or the Remove action) is confirmed.
+- Changing the district's signer, or switching back with **Use district lead**,
+  saves immediately when confirmed.
 - Each of these confirmations shows a success message (see Notifications).
 
 **Happy path — district-information form**
@@ -266,8 +268,8 @@ The default-signer picker itself — see `stories-roles-permissions.md` Story 7.
   may edit.
 
 **Notifications**
-- Every successful action (member added / updated / removed, default signer saved /
-  removed, district information saved) confirms with a **transient success toast**
+- Every successful action (member added / updated / removed, signer saved / reset,
+  district information saved) confirms with a **transient success toast**
   (top-right, auto-dismissing, announced politely to assistive tech), consistent
   with success confirmations elsewhere in the app.
 

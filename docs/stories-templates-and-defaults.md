@@ -209,8 +209,11 @@ shown for the signer.
 **Roles affected:** System Admin, Technical Reviewer
 
 **Out of scope:** The permit letter body and its editable per-permit fields —
-see CSPS-211. The per-permit signer name, which a Technical Reviewer sets when
-finalizing a letter.
+see CSPS-211. Who signs the letter: the **Default letter signer** setting for
+multi-district permits (`stories-letter-signer.md` Story 1), a district's signer
+for single-district permits (Story 2), and the Responsible analyst's choice on a
+permit (Story 3). Each signer's own job title prints under their name; the
+default classification here is only the letterhead's fallback.
 
 ---
 
