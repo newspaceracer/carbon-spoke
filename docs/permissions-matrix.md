@@ -33,10 +33,9 @@ Identity is the **single global actor** on every page (prototype-only switcher,
 ### 1.2 Permit-roles (per permit)
 - Exactly **one review permit-role per user per permit**: **Responsible analyst
   (RA)** or **Supporting analyst (SA)** — or **not assigned**.
-- **Signer** is a separate per-permit capability (see §3): the RA is always the
-  **1st signer**; a configured **2nd signer** co-signs.
+- There is **no signer permit-role**: nobody signs in the system (see §3).
 - Prototype: a **constrained per-permit demo control** sets the current identity's
-  permit-role (RA / SA / 2nd Signer / Not assigned), offering only what the
+  permit-role (RA / SA / Not assigned), offering only what the
   identity is eligible for on this permit type (§2).
 
 ### 1.3 Permit types
@@ -49,7 +48,7 @@ Draft
   → Waiting for review        (submitted; RA has not clicked "Start review")
   → Under review              (RA started review; IR editing unlocked)
       ⇄ Returned to submitter  (0–n round trips)
-  → Out for signature         (RA signed 1st; awaiting 2nd signer via DocuSign)
+  → Out for signature         (RA approved; awaiting upload of the signed letter)
       → [prior renewal's annual report missing?]
             → Waiting for annual report  (pre-activation HOLD; RA-overridable)
       → Active
@@ -82,17 +81,15 @@ is **auto-reassigned** (multi→single ⇒ the remaining district's Lead; single
 
 ---
 
-## 3. Signer configuration (two-signature flow)
-- **1st signer** = the **Responsible analyst** (always). Signing sends the permit
-  **out for signature**.
-- **2nd signer:**
-  - **Multi-district:** one designated person on **Templates & Defaults**
-    (`/admin/templates`); eligible = any **HQ admin or HQ reviewer**.
-  - **Single-district:** the district's **default signer**, set per-district on
-    **District management**; eligible = **any district member OR an external
-    person by email** (no account required — notified via **DocuSign**).
-- Mechanism: **DocuSign** integration ("signed in-system" = integrated
-  e-signature, not generate-PDF→upload-signed).
+## 3. Signing (signed-letter upload)
+- **No in-system signing.** There is no DocuSign integration and no second
+  signer, so no signer is configured on Templates & Defaults or District
+  management. (Decided 2026-10-26; confirmed 2026-12-28.)
+- The **Responsible analyst** (or a System Admin) **approves** the permit in the
+  review wizard → status **Out for signature**.
+- The RA downloads the letter, has it signed outside the system, and **uploads
+  the signed copy**. The system records that the signed letter was uploaded and
+  by whom, not who signed it.
 
 ---
 
@@ -163,7 +160,8 @@ Columns are the statuses where the IR is reachable. *WfR* = Waiting for review,
 | **Approve permit** (→ decision) | H | Show · U if RA · H if not RA | D if RA · H if not | H | H | H | H |
 | **Return to researcher** | H | U if RA · H if not RA | D if RA · H if not | H | H | H | H |
 | **Reject application** | H | U if RA · H if not RA | D if RA · H if not | H | H | H | H |
-| **Sign permit** (see §8.2) | H | U if RA (1st sig → OfS) | H | U if 2nd signer (→ Active) | H | H | H |
+| **Approve permit** (see §8.2) | H | U if RA or Admin (→ OfS) | H | H | H | H | H |
+| **Upload signed letter** (see §8.2) | H | H | H | U if RA or Admin (→ Active) | H | H | H |
 | **Supporting Documents** | R | R · U if RA · U if SA | R · U | R · U | R · U | R · U | R · U |
 | **Internal Notes** | R | R · U (any reviewer) | R · U | R · U | R · U | R · U | R · U |
 | **HQ Special conditions** | R | R · U if RA · U if SA | R · U if RA/SA | R | R | R | R |
@@ -171,8 +169,8 @@ Columns are the statuses where the IR is reachable. *WfR* = Waiting for review,
 | **Parks** (see §8.1) | R | **U if RA or Admin** | R · D | R | R | R | R |
 
 Notes:
-- **Removed vs spec:** "Generate unsigned permit" and "Upload signed active permit"
-  rows are gone — replaced by **Sign permit** (in-system DocuSign, §8.2).
+- **Signing:** the earlier **Sign permit** row (in-system DocuSign) is gone. The RA
+  approves, then uploads the signed letter (§8.2).
 - **CEQA** collapses into the Dates/CEQA row as a single **Yes / N-A radio**.
 - **Internal Notes** are updatable by any reviewer with access (not permit-role
   gated), matching the spec's "Update Any".
@@ -229,11 +227,11 @@ Waiting for annual report, Rejected, Withdrawn.
 - Dialog states: the type change, the new RA, "you will no longer be the
   Responsible analyst" (if editor is outgoing RA), and any removals.
 
-### 8.2 Two-signature activation
-1. RA completes review & **approves** → **signs (1st)** → status **Out for
-   signature**; DocuSign request sent to the **2nd signer** (§3).
-2. **2nd signer signs** → status **Active** — **unless** the prior renewal's annual
-   report is missing → **Waiting for annual report** hold.
+### 8.2 Activation by signed-letter upload
+1. RA completes review & **approves** → status **Out for signature**. Nothing is
+   signed in the system and no signature request is sent (§3).
+2. RA **uploads the signed letter** → status **Active** — **unless** the prior
+   renewal's annual report is missing → **Waiting for annual report** hold.
 
 ### 8.3 Waiting-for-annual-report hold
 - Trigger: a **renewal** whose **previous version has no annual report**.

@@ -284,7 +284,9 @@ Under review — see Story 9.
 
 ---
 
-## Story 6 — Two-signature activation with Out for signature status
+## Story 6 — Two-signature activation with Out for signature status (SUPERSEDED)
+
+> **Superseded — do not build.** 2026-12-28: there is no DocuSign integration and no second signer. The Responsible analyst approves the permit, downloads the letter, has it signed outside the system, and uploads the signed copy; that upload makes the permit Active. See `stories-permit-detail-page.md` and `stories-review-wizard.md` Story 6.
 
 **Story Title**
 Add two-signature activation via Out for signature
@@ -364,7 +366,9 @@ in-system.
 
 ---
 
-## Story 7 — Configure the second signer per permit type
+## Story 7 — Configure the second signer per permit type (SUPERSEDED)
+
+> **Superseded — do not build.** 2026-12-28: there is no DocuSign integration and no second signer. The Responsible analyst approves the permit, downloads the letter, has it signed outside the system, and uploads the signed copy; that upload makes the permit Active.
 
 **Story Title**
 Configure default second signers for single and multi-district permits

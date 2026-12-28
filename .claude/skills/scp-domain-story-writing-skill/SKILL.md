@@ -101,9 +101,8 @@ is eligible for on that permit (see eligibility below).
 
 | Permit-role | Meaning |
 |---|---|
-| **Responsible analyst (RA)** | Owns the permit; the only one who can **Start review**; the **1st signer** |
+| **Responsible analyst (RA)** | Owns the permit; the only one who can **Start review**; approves it and uploads the signed letter |
 | **Supporting analyst (SA)** | Contributes analysis; no final sign-off |
-| **Second Signer** | Co-signs — a separate per-permit capability, not a review role |
 | **Not assigned** | Holds no permit-role on this permit |
 
 ### Application-side people (not system accounts)
@@ -139,7 +138,7 @@ Use these exact short labels — do not paraphrase or invent variations.
 - **Waiting for review** — submitted; the RA has **not** clicked "Start review" yet
 - **Under review** — RA started review; internal-review (IR) editing is unlocked
 - **Returned to submitter** — returned by a reviewer; researcher can edit and resubmit (0–n round trips)
-- **Out for signature** — RA signed first; awaiting the 2nd signer (DocuSign)
+- **Out for signature** — RA approved the permit; awaiting upload of the signed letter (no in-system signing, no DocuSign)
 - **Waiting for annual report** — renewal pre-activation **hold**: a prior version's annual report is missing; RA-overridable
 - **Active** — permit issued and in effect
 - **Expired** — permit term ended
@@ -198,7 +197,7 @@ question for the user **before** drafting (see Workflow), not a line item to par
   submitter, Out for signature, Waiting for annual report, Active, Expired,
   Rejected, Withdrawn) for whether this story's action is available, unavailable,
   or affected.
-- Does the action change a **permit-role** (RA/SA/Second Signer/Not assigned) or
+- Does the action change a **permit-role** (RA/SA/Not assigned) or
   the **district span** (single↔multi, which can auto-reassign the RA)? If so, is
   it explicitly called out?
 

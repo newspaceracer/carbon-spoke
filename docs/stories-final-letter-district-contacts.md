@@ -83,8 +83,9 @@ existing behavior, unchanged here.
   belong to, and only from their **Complete review** modal; every such action
   becomes a change request awaiting the RA. Districts they do not belong to show
   "Not your district — managed by its reviewer." and are read-only.
-- While the permit is **Out for signature** (letter sent) the contact list is
-  read-only for all roles, with a locked notice shown.
+- Once the permit is approved (**Out for signature**) the wizard is closed to
+  everyone, so the contact editor is no longer reachable. The contact set is read
+  on the permit detail page. There is no locked notice.
 - The Researcher / PI never edits the list; they see the resulting contacts on the
   generated letter only.
 
@@ -159,17 +160,17 @@ existing behavior, unchanged here.
 - **Test 3 — SA request → RA accept:** As a SA for their district, edit a contact
   inline; confirm one pending request appears and the letter is unchanged. Switch
   to the RA; Accept the request and confirm the letter now reflects it.
-- **Test 4 — Lock on send:** Send the letter (permit → Out for signature) and
-  confirm the contact editor is read-only with a locked notice.
+- **Test 4 — Closed after approval:** Approve the permit (permit → Out for
+  signature), then open the wizard's URL. Confirm you land on the permit detail
+  page and the contact set shows there, read-only.
 
 ---
 
 **Open questions**
-- [ ] When a permit's parks change after the contact list is seeded, should the
-  list re-derive (re-pull district specialists whose parks are now in/out of the
-  permit), or stay as edited? (Current behavior: seeded once, then user-owned.)
-- [ ] Should removing the district lead / the last all-parks contact prompt a
-  confirmation, or is the Story 2 finalize block sufficient?
+- [x] When a permit's parks change after the contact list is seeded, the list
+  stays as edited; it does not re-derive. (Decided 2026-12-27.)
+- [x] Removing a district's last all-parks contact asks for no confirmation; the
+  Story 2 finalize block is enough. (Decided 2026-12-27.)
 - [ ] For permits already edited under the previous primary/park/added model, is a
   one-time migration to the new person+scope list required, or is re-seeding from
   the roster acceptable?
@@ -218,7 +219,7 @@ permit; district administration is unchanged.
 
 **State & status transitions**
 - Advancing from the **Finalize the letter** step to **Review & send**, and the
-  **Send for signature** action (permit → Out for signature), are both blocked
+  **Approve permit** action (permit → Out for signature), are both blocked
   while any qualifying district has zero contacts.
 
 **Edge cases & constraints**
