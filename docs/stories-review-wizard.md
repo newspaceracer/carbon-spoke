@@ -32,6 +32,12 @@ in `.scratch/review-wizard/requirements/epic.md`). The
 Documents tab (R31–R33) and the Comments tab (R42–R43) are covered by the stories
 linked above. R29, R30 and R44 are a later release.
 
+**Already built?** The requirements decided after these six stories were built are
+ticketed as change stories in
+[`stories-review-wizard-changes.md`](stories-review-wizard-changes.md) and
+[`stories-letter-signer.md`](stories-letter-signer.md). This file is the current
+full description.
+
 Role names follow [`permissions-matrix.md`](permissions-matrix.md). Email IDs (EM-I,
 EM-L) refer to [`email-copy-notifications.md`](email-copy-notifications.md).
 
